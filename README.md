@@ -1,4 +1,4 @@
-# GHALLA
+# waste to worth 
 
 **De la palme au champ : des dechets agricoles a la richesse agricole.** Les agriculteurs algeriens
 vendent leurs residus (palmes de dattier, grignons d'olive, fumier) au lieu de les bruler ; des
