@@ -86,3 +86,49 @@ These values are not in the database yet. None may be hard-coded without its sou
 - The **national dashboard** only shows a wilaya with at least 3 contributors (rule 13.12).
 - A product **without a verified laboratory report can never rank first** in a recommendation
   (IA-4, CA-8).
+
+---
+
+## 6. Market-side reference data (seeded by `backend/seed/seed_market.py`)
+
+Nothing in this section is verified. Each row is seeded `verified: false`, so
+the API labels every value built on it "indicative" (SRS section 7, business
+rules 13.10 and 13.13).
+
+### Emission factors - table `emission_factors`
+
+| Code | Value | Unit | Status | Source to obtain |
+| --- | --- | --- | --- | --- |
+| `road_transport` | 0.4 | kg CO2e per t.km | unverified | A national or IPCC road freight factor. The seeded value is only the figure implied by the illustrative example of SRS 10.10 (61.1 kg for 38.2 km and 4 t); it is **not** a sourced factor. |
+
+Used by `GET /impact/*` as `distance (km) x mass (t) x factor`. The factor set
+in force is stamped on every stored report as `factors_version`
+(currently `2026-12-a`): bump it in `app/ai/impact.py` whenever a value
+changes, so reports already shown to a farmer stay readable.
+
+### Process target ranges - table `process_targets`
+
+| Process | C/N target | Moisture target | Status | Source to obtain |
+| --- | --- | --- | --- | --- |
+| `composting` | 25-35 | 50-60 % | unverified | A composting reference giving both ranges (title, year, page). |
+
+Used by `POST /batches/plan` and `POST /batches` to decide the "C/N outside
+target range" and "Moisture outside target range" warnings. A company may
+override them per request; an override is never stored as reference data.
+
+### Crop rules - `app/ai/advisor.py` (`CROP_RULES`, not a table yet)
+
+| Crop | Nitrogen demand | Salinity threshold (dS/m) | Organic matter priority | Status |
+| --- | --- | --- | --- | --- |
+| `date_palm` | medium | 8.0 | high | unverified |
+| `olive` | medium | 6.0 | high | unverified |
+| `tomato` | high | 2.5 | medium | unverified |
+| `potato` | high | 1.7 | medium | unverified |
+| `cereals` | high | 6.0 | medium | unverified |
+
+These decide the advisor's ranking and the `?crop=` filter of `GET /products`,
+never a dose. Every recommendation carries the flag
+"crop reference data not verified: indicative" while this stays unsourced.
+Source to obtain: per-crop salinity tolerance and nutrient needs by stage
+(SRS section 19). Once sourced, move them into a `crop_profiles` table with
+`source` and `verified` columns, like every other reference table.

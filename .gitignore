@@ -27,6 +27,10 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
+# Local file storage: without Supabase, uploads land in backend/uploads/
+# (lab reports, listing photos). See backend/app/services/storage.py.
+uploads/
+
 # ---- Local database files ----
 *.db
 *.sqlite
