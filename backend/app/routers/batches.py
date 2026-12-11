@@ -23,10 +23,11 @@ from app.core.deps import require_role
 from app.core.enums import BATCH_TRANSITIONS, BatchStatus, UserRole
 from app.core.errors import ApiError, ErrorCode
 from app.core.pagination import Page, PageParams, paginate
-from app.db.base import Base
+from app.core.enums import OfferStatus
 from app.db.session import get_db
 from app.models.core import User, WasteCategory
 from app.models.market import BatchInput, BatchRecord, ProcessTarget, ProductionBatch
+from app.models.supply import PurchaseOffer, WasteListing
 from app.schemas.market import (
     BatchCreateIn,
     BatchDetailOut,
@@ -134,48 +135,28 @@ def _additives(db: Session) -> list[planner.MaterialRef]:
 # --------------------------------------------------------------------------- #
 # Business rule 13.4 — a listing may only be used once bought
 # --------------------------------------------------------------------------- #
-def _assert_listing_purchased(db: Session, listing_id: int, company_user_id) -> None:
+def _assert_listing_purchased(db: Session, listing_id: int, company_user_id) -> WasteListing:
     """Refuse a listing this company has no accepted offer on (rule 13.4).
 
-    `purchase_offers` belongs to the supply stream and does not exist yet, so
-    the check reads the table generically through the shared metadata. While
-    the table is absent nothing can be verified, and the only safe answer is to
-    refuse: material not bought through the platform goes in as a manual input
-    instead (`listing_id` omitted), which rule 13.4 explicitly allows.
+    Material not bought through the platform goes in as a manual input instead
+    (`listing_id` omitted), which rule 13.4 explicitly allows.
 
-    TODO(supply): replace the generic lookup below with
-    `select(PurchaseOffer).where(...)` once app/models/supply.py defines it.
+    Returns:
+        The purchased listing, so the caller can copy its origin.
     """
-    offers = Base.metadata.tables.get("purchase_offers")
-    if offers is None:
+    listing = db.get(WasteListing, listing_id)
+    if listing is None:
         raise ApiError(
-            status.HTTP_409_CONFLICT,
-            f"Listing {listing_id} cannot be used yet: purchases are not verifiable until the "
-            "offers table exists. Enter the material manually (omit listing_id) instead.",
-            code=CODE_LISTING_NOT_PURCHASED,
-        )
-
-    company_column = next(
-        (
-            offers.c[name]
-            for name in ("company_user_id", "company_id", "buyer_company_id", "user_id")
-            if name in offers.c
-        ),
-        None,
-    )
-    if company_column is None or "listing_id" not in offers.c or "status" not in offers.c:
-        raise ApiError(
-            status.HTTP_409_CONFLICT,
-            f"Listing {listing_id} cannot be used: the offers table has an unexpected shape, "
-            "so the purchase cannot be verified.",
-            code=CODE_LISTING_NOT_PURCHASED,
+            status.HTTP_404_NOT_FOUND,
+            f"Listing {listing_id} not found",
+            code=ErrorCode.NOT_FOUND,
         )
 
     accepted = db.execute(
-        select(offers.c.id).where(
-            offers.c.listing_id == listing_id,
-            offers.c.status == "accepted",
-            company_column == company_user_id,
+        select(PurchaseOffer.id).where(
+            PurchaseOffer.listing_id == listing_id,
+            PurchaseOffer.status == OfferStatus.accepted,
+            PurchaseOffer.company_user_id == company_user_id,
         )
     ).first()
     if accepted is None:
@@ -184,6 +165,7 @@ def _assert_listing_purchased(db: Session, listing_id: int, company_user_id) -> 
             f"Listing {listing_id} has no offer accepted by this company",
             code=CODE_LISTING_NOT_PURCHASED,
         )
+    return listing
 
 
 # --------------------------------------------------------------------------- #
@@ -320,16 +302,26 @@ def create_batch(
     """Create a batch with its saved calculation and a generated batch code."""
     categories = _load_categories(db, [item.category_id for item in payload.inputs])
 
+    purchased: dict[int, WasteListing] = {}
     for item in payload.inputs:
         if item.listing_id is not None:
-            _assert_listing_purchased(db, item.listing_id, company.id)
+            purchased[item.listing_id] = _assert_listing_purchased(
+                db, item.listing_id, company.id
+            )
+
+    def contaminated(item) -> bool:
+        """Rule 13.6: contamination seen on the listing's photo counts too."""
+        listing = purchased.get(item.listing_id) if item.listing_id is not None else None
+        return bool(
+            item.contamination_visible or (listing is not None and listing.contamination_visible)
+        )
 
     mix = [
         planner.MixInput(
             ref=_material_ref(categories[item.category_id]),
             quantity_kg=item.quantity_kg,
             moisture_pct=item.moisture_pct,
-            contamination_visible=item.contamination_visible,
+            contamination_visible=contaminated(item),
         )
         for item in payload.inputs
     ]
@@ -358,10 +350,12 @@ def create_batch(
             quantity_kg=item.quantity_kg,
             moisture_pct=item.moisture_pct,
             manual_entry=item.listing_id is None,
-            contamination_visible=item.contamination_visible,
-            # TODO(supply): copy the listing's wilaya here once waste_listings
-            # exists, so the passport's origin stage can show it.
-            origin_wilaya_id=None,
+            contamination_visible=contaminated(item),
+            # The origin travels with the material, so the passport's origin
+            # stage can name a wilaya without reaching into the supply tables.
+            origin_wilaya_id=(
+                purchased[item.listing_id].wilaya_id if item.listing_id in purchased else None
+            ),
         )
         for item in payload.inputs
     ]
@@ -382,7 +376,33 @@ def create_batch(
                 ) from None
 
     db.refresh(batch)
+
+    # Business rule 13.11: the waste is now used in a batch. If its collection
+    # is already `collected`, this is the second of the two events and the
+    # impact report is built here; otherwise the collection endpoint builds it.
+    for listing_id in purchased:
+        _build_impact_for_listing(db, listing_id, company.id)
+
     return _batch_detail_out(batch, db)
+
+
+def _build_impact_for_listing(db: Session, listing_id: int, company_user_id) -> None:
+    """Try to close the impact report of the offer that bought this listing.
+
+    Imported where it is used: the supply stream owns the rule, and the import
+    direction stays visible (batches -> offers, never the other way).
+    """
+    from app.routers.offers import build_impact_if_complete
+
+    offer = db.execute(
+        select(PurchaseOffer).where(
+            PurchaseOffer.listing_id == listing_id,
+            PurchaseOffer.company_user_id == company_user_id,
+            PurchaseOffer.status == OfferStatus.accepted,
+        )
+    ).scalars().first()
+    if offer is not None:
+        build_impact_if_complete(db, offer)
 
 
 @router.get("", response_model=Page[BatchOut])

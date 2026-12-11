@@ -22,7 +22,6 @@ from app.ai import impact as impact_engine
 from app.core.deps import get_current_user, require_role
 from app.core.enums import UserRole
 from app.core.errors import ApiError, ErrorCode
-from app.db.base import Base
 from app.db.session import get_db
 from app.models.core import User, Wilaya
 from app.models.market import EmissionFactor, ImpactRecord
@@ -243,14 +242,11 @@ def offer_impact(
     ).scalar_one_or_none()
 
     if record is None:
-        detail = f"No completed transaction recorded for offer {offer_id}"
-        if "purchase_offers" not in Base.metadata.tables:
-            detail = (
-                f"No impact report for offer {offer_id}: offers and collections are not readable "
-                "until the supply stream's tables exist."
-            )
         raise ApiError(
-            status.HTTP_409_CONFLICT, detail, code=CODE_TRANSACTION_NOT_COMPLETED
+            status.HTTP_409_CONFLICT,
+            f"No impact report for offer {offer_id}: a report exists once the collection is "
+            "'collected' and the waste is used in a batch (business rule 13.11).",
+            code=CODE_TRANSACTION_NOT_COMPLETED,
         )
 
     concerned = current_user.id in {record.supplier_user_id, record.company_user_id}
