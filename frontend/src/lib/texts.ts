@@ -20,8 +20,16 @@ import type {
   UserRole,
 } from "./api-types";
 
+/**
+ * The product's identity, declared once.
+ *
+ * `name` is the wordmark drawn into public/logo.png, so the mark and the text
+ * beside it say the same thing. Every string that names the product
+ * interpolates it rather than spelling it out: renaming the product is this
+ * one line, and nothing else.
+ */
 export const brand = {
-  name: "GHALLA",
+  name: "WasteToWorth",
   tagline: "Des dechets agricoles a la richesse agricole",
   loop: "dechet → ressource → valeur → croissance",
 };
@@ -168,7 +176,7 @@ export const site = {
   hero: {
     eyebrow: "Agritech circulaire algerienne",
     title: "Transformer les dechets agricoles en nouvelles opportunites",
-    text: "GHALLA relie les agriculteurs qui ont des residus, les entreprises qui savent les transformer et les agriculteurs qui ont besoin de sols vivants. Un seul circuit, trois roles, chaque lot tracable.",
+    text: `${brand.name} relie les agriculteurs qui ont des residus, les entreprises qui savent les transformer et les agriculteurs qui ont besoin de sols vivants. Un seul circuit, trois roles, chaque lot tracable.`,
     primary: "Commencer",
     secondary: "Comment ca marche",
   },
@@ -235,7 +243,7 @@ export const site = {
    * holds, not listings. The real ones live behind the sign-in.
    */
   preview: "Apercu",
-  previewCta: "Voir sur GHALLA",
+  previewCta: `Voir sur ${brand.name}`,
   waste: {
     title: "Dechets agricoles",
     cta: "Voir toutes les annonces",
@@ -330,11 +338,11 @@ export const site = {
   cta: {
     title: "Construisons ensemble une agriculture plus circulaire",
     text: "Fournisseur, transformateur ou acheteur : votre espace est pret.",
-    button: "Rejoindre GHALLA",
+    button: `Rejoindre ${brand.name}`,
   },
   footer: {
-    text: "GHALLA construit l'economie circulaire agricole algerienne : des residus de ferme aux fertilisants locaux.",
-    legal: "GHALLA — prototype, donnees de demonstration",
+    text: `${brand.name} construit l'economie circulaire agricole algerienne : des residus de ferme aux fertilisants locaux.`,
+    legal: `${brand.name} — prototype, donnees de demonstration`,
     specNote: "Les valeurs de reference sans source verifiee sont affichees comme indicatives.",
   },
 };
@@ -342,7 +350,7 @@ export const site = {
 export const about = {
   eyebrow: "A propos",
   title: "Faire pousser l'economie circulaire algerienne",
-  text: "GHALLA est une plateforme algerienne qui transforme les dechets agricoles en nouvelle valeur pour les agriculteurs, les entreprises et les sols.",
+  text: `${brand.name} est une plateforme algerienne qui transforme les dechets agricoles en nouvelle valeur pour les agriculteurs, les entreprises et les sols.`,
   missionTitle: "Notre mission",
   mission:
     "Chaque annee, les fermes algeriennes produisent de grandes quantites de palmes de dattier, de grignons d'olive et de fumier. Une large part est perdue. Nous relions ceux qui detiennent ces ressources a ceux qui savent les transformer, et aux agriculteurs qui ont besoin de sols plus vivants.",
@@ -360,9 +368,8 @@ export const about = {
       text: "Les agriculteurs gagnent sur des residus qui finissaient brules ou jetes.",
     },
   ],
-  scopeTitle: "Ce que GHALLA ne pretend pas faire",
-  scope:
-    "GHALLA contribue a la diversification economique et a la gestion durable des ressources. Elle ne resout pas la dependance aux hydrocarbures, et ne remplace pas une analyse de laboratoire.",
+  scopeTitle: `Ce que ${brand.name} ne pretend pas faire`,
+  scope: `${brand.name} contribue a la diversification economique et a la gestion durable des ressources. Elle ne resout pas la dependance aux hydrocarbures, et ne remplace pas une analyse de laboratoire.`,
 };
 
 export const howItWorks = {
@@ -411,14 +418,14 @@ export const auth = {
   quote: "« A la ferme, rien ne se perd : tout se transforme. »",
   login: {
     title: "Content de vous revoir",
-    text: "Connectez-vous a votre espace GHALLA.",
+    text: `Connectez-vous a votre espace ${brand.name}.`,
     email: "Adresse e-mail",
     password: "Mot de passe",
     submit: "Se connecter",
     pending: "Connexion...",
     noAccount: "Pas encore de compte ?",
     createAccount: "Creer un compte",
-    success: "Bienvenue sur GHALLA.",
+    success: `Bienvenue sur ${brand.name}.`,
   },
   register: {
     stepRole: { title: "Choisissez votre role", text: "Comment participez-vous au circuit ?" },
@@ -445,7 +452,7 @@ export const auth = {
     submit: "Creer mon compte",
     pending: "Creation...",
     haveAccount: "Vous avez deja un compte ?",
-    success: "Compte cree. Bienvenue sur GHALLA.",
+    success: `Compte cree. Bienvenue sur ${brand.name}.`,
     needCategory: "Choisissez au moins une categorie de matiere.",
   },
   guard: {
@@ -673,7 +680,7 @@ export const supplier = {
       availableFrom: "Disponible a partir du",
       description: "Description",
       descriptionHint: "Variete, etat, conditions d'acces pour le camion...",
-      disposal: "Aujourd'hui, sans GHALLA, cette matiere serait :",
+      disposal: `Aujourd'hui, sans ${brand.name}, cette matiere serait :`,
       disposalHint: notices.declarative,
       submit: "Publier l'annonce",
       pending: "Publication...",

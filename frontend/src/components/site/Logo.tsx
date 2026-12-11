@@ -1,5 +1,5 @@
 /**
- * The GHALLA lockup: the mark from public/logo.png, then the name.
+ * The WasteToWorth lockup: the mark from public/logo.png, then the name.
  *
  * The mark is a raster file rather than an inline SVG, so it is the one the
  * brand owns and not a redrawing of it. It carries no text of its own in the

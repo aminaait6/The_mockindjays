@@ -2,13 +2,12 @@
  * The public navbar: three links, no tool.
  *
  * Everything functional lives behind the sign-in, inside the dashboards, so
- * the public site stays what a visitor needs — what GHALLA is, how it works,
+ * the public site stays what a visitor needs — what WasteToWorth is, how it works,
  * and a way in. A signed-in visitor gets a shortcut back to their own space.
  *
  * The bar is a solid band rather than a floating pill, as in the mockup. It
  * stays fixed, as it was before, so every other page keeps the top spacing it
- * already allows for. Three columns, so the links stay centred on the page
- * whatever the width of the lockup and the buttons around them.
+ * already allows for.
  */
 
 import { Link } from "@tanstack/react-router";
@@ -32,10 +31,14 @@ export function Navbar() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-border/60 bg-cream/95 backdrop-blur-md">
-      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 md:h-20 md:px-8">
+      {/* Three columns from lg, with equal outer tracks: the links stay on
+          the page's centre line whatever the width of the lockup and the
+          buttons around them. Flex below that, where the links are in the
+          sheet instead. */}
+      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 md:h-20 md:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <Logo />
 
-        <ul className="hidden items-center gap-8 lg:flex">
+        <ul className="hidden items-center justify-center gap-8 lg:flex">
           {links.map((link) => (
             <li key={link.to}>
               <Link
@@ -49,7 +52,7 @@ export function Navbar() {
           ))}
         </ul>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 lg:justify-self-end">
           {signedIn ? (
             <Button asChild className="hidden rounded-full px-6 sm:inline-flex">
               <Link to={roleHome[role]}>

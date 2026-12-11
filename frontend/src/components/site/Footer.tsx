@@ -1,5 +1,5 @@
 /**
- * The site footer: the lockup and what GHALLA is on the left, the same links
+ * The site footer: the lockup and what WasteToWorth is on the left, the same links
  * as the navbar on the right, the legal line under a rule.
  *
  * A light sage band, as in the mockup — the dark green belongs to the impact

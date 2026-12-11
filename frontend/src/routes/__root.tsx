@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/auth";
-import { errorPages } from "@/lib/texts";
+import { brand, errorPages } from "@/lib/texts";
 
 function NotFoundComponent() {
   return (
@@ -77,13 +77,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "GHALLA — Des dechets agricoles a la richesse agricole" },
+      { title: `${brand.name} — ${brand.tagline}` },
       {
         name: "description",
-        content:
-          "GHALLA relie les agriculteurs algeriens, les entreprises de transformation et les acheteurs de fertilisants : un seul circuit, trois roles, chaque lot tracable.",
+        content: `${brand.name} relie les agriculteurs algeriens, les entreprises de transformation et les acheteurs de fertilisants : un seul circuit, trois roles, chaque lot tracable.`,
       },
-      { property: "og:title", content: "GHALLA" },
+      { property: "og:title", content: brand.name },
       {
         property: "og:description",
         content:

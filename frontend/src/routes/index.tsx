@@ -1,7 +1,7 @@
 /**
  * The landing page.
  *
- * It explains GHALLA and sends the visitor to the right role — nothing more.
+ * It explains WasteToWorth and sends the visitor to the right role — nothing more.
  * No listing, no catalogue, no AI tool, no table: every functional screen
  * lives behind the sign-in. The two showcases here are marked "Apercu" and
  * carry no name and no price; the impact band shows measured totals when the
