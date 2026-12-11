@@ -9,7 +9,18 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.db.base import init_db
-from app.routers import auth, ref
+from app.routers import (
+    auth,
+    batches,
+    lab_tests,
+    listings,
+    offers,
+    orders,
+    passport,
+    products,
+    ref,
+    transactions,
+)
 
 
 @asynccontextmanager
@@ -36,6 +47,16 @@ app.add_middleware(
 
 app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(ref.router, prefix=settings.API_V1_PREFIX)
+# Supply side: dechets du champ jusqu'a l'usine.
+app.include_router(listings.router, prefix=settings.API_V1_PREFIX)
+app.include_router(offers.router, prefix=settings.API_V1_PREFIX)
+app.include_router(transactions.router, prefix=settings.API_V1_PREFIX)
+# Market side: production, qualite, vente du fertilisant.
+app.include_router(batches.router, prefix=settings.API_V1_PREFIX)
+app.include_router(lab_tests.router, prefix=settings.API_V1_PREFIX)
+app.include_router(products.router, prefix=settings.API_V1_PREFIX)
+app.include_router(orders.router, prefix=settings.API_V1_PREFIX)
+app.include_router(passport.router, prefix=settings.API_V1_PREFIX)
 
 
 @app.get("/health", tags=["system"])

@@ -15,8 +15,12 @@ from app.db.session import SessionLocal
 from app.models.core import WasteCategory, Wilaya
 
 # (code officiel, nom FR, nom AR, lat, lng) — chef-lieu de wilaya.
-# TODO(m1-backend): completer les 58 wilayas ; echantillon representatif des
-# zones ciblees par Circuvert (Sud dattier, Nord oleicole, steppe d'elevage).
+# Les noms AR sont en UTF-8 NFC et transitent tels quels jusqu'au JSON de l'API
+# (verifie : round-trip identique sur SQLite et sur dev.db, PRAGMA encoding=UTF-8).
+# Ne pas reenregistrer ce fichier en cp1252 / Windows-1252 : l'arabe serait perdu.
+# TODO(m1-backend): completer les 69 wilayas (loi 26-06 du 04/04/2026 : 11
+# nouvelles wilayas, codes 59-69) ; echantillon representatif des zones ciblees
+# par Circuvert (Sud dattier, Nord oleicole, steppe d'elevage).
 WILAYAS: list[tuple[int, str, str, float, float]] = [
     (1, "Adrar", "أدرار", 27.8743, -0.2939),
     (6, "Bejaia", "بجاية", 36.7509, 5.0567),
@@ -36,6 +40,15 @@ WILAYAS: list[tuple[int, str, str, float, float]] = [
 
 # (code, nom FR, C/N min, C/N max, reference)
 # Les ratios C/N orientent le compostage : un melange cible ~25-35.
+#
+# ATTENTION — les valeurs C/N ci-dessous sont des FOURCHETTES INDICATIVES issues
+# de la litterature (FAO, IOC, publications agro-industrielles), citees de
+# memoire et A VERIFIER avant toute mise en production ou affichage a
+# l'utilisateur comme une donnee d'analyse. Elles varient fortement selon la
+# variete, le stade de recolte, le taux d'humidite et le mode de stockage, et ne
+# remplacent jamais une analyse de laboratoire sur le lot reel (cf. lab_tests).
+# A faire : sourcer chaque fourchette sur une reference precise (titre, annee,
+# page) et remplacer source_ref par cette citation complete.
 WASTE_CATEGORIES: list[tuple[str, str, float | None, float | None, str]] = [
     ("palm_fronds", "Palmes et residus de palmier dattier", 40.0, 90.0, "FAO — date palm by-products"),
     ("date_pomace", "Rebuts et pulpe de dattes", 20.0, 35.0, "FAO — date processing residues"),

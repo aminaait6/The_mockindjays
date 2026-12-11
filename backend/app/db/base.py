@@ -14,6 +14,10 @@ def init_db() -> None:
     Importing app.models here makes sure all mappers are registered before create_all.
     """
     from app.db.session import engine
+
+    # Every model module must be imported here, or its tables are never created.
     import app.models.core  # noqa: F401  (registers the models)
+    import app.models.market  # noqa: F401
+    import app.models.supply  # noqa: F401
 
     Base.metadata.create_all(bind=engine)

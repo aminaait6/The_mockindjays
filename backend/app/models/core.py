@@ -71,7 +71,7 @@ class User(Base):
 
 
 class Wilaya(Base):
-    """Algerian province. `id` is the official wilaya code (1..58)."""
+    """Algerian province. `id` is the official wilaya code (1..69)."""
 
     __tablename__ = "wilayas"
 

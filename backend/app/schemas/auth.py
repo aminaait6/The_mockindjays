@@ -16,7 +16,8 @@ class UserRegister(BaseModel):
     role: UserRole
     full_name: str = Field(min_length=2, max_length=160)
     phone: str | None = Field(default=None, max_length=32)
-    wilaya_id: int | None = Field(default=None, ge=1, le=58)
+    # 69 wilayas depuis la loi 26-06 du 04/04/2026 (11 nouvelles, codes 59-69).
+    wilaya_id: int | None = Field(default=None, ge=1, le=69)
 
 
 class UserLogin(BaseModel):

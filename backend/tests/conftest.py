@@ -10,7 +10,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-import app.models.core as _models  # noqa: F401  (register mappers before create_all)
+# Every model module must be imported here, or its tables are missing in tests.
+import app.models.core  # noqa: F401  (register mappers before create_all)
+import app.models.market  # noqa: F401
+import app.models.supply  # noqa: F401
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
