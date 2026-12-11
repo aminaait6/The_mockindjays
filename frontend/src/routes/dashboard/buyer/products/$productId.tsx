@@ -30,6 +30,11 @@ export const Route = createFileRoute("/dashboard/buyer/products/$productId")({
 
 function ProductDetail() {
   const { productId } = Route.useParams();
+  return <ProductDetailView productId={productId} />;
+}
+
+/** The page, taking its id as a prop so it can be mounted on its own. */
+export function ProductDetailView({ productId }: { productId: string }) {
   const id = Number(productId);
   const query = useQuery({ queryKey: keys.product(id), queryFn: () => api.getProduct(id) });
 

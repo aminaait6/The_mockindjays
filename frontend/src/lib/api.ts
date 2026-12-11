@@ -427,8 +427,24 @@ export const api = {
  * With Supabase configured the backend already returns a signed absolute URL;
  * on the local fallback it returns `/uploads/...`, which the API serves itself.
  */
-export function imageUrl(listing: { image_url: string | null }): string | null {
+/**
+ * Where to find a listing's photo.
+ *
+ * A single listing (`POST /waste`, `GET /waste/{id}`) carries a ready
+ * `image_url`; a list response carries only `image_path`, to keep the search
+ * cheap. On the local storage fallback the object is served under
+ * `/uploads/<bucket>/<path>`, which is exactly `image_path`, so a grid can
+ * still show the photo. With Supabase configured that guess cannot be signed
+ * here and the request 404s, which is why every <img> using this also sets an
+ * onError fallback to the category picture.
+ */
+export function imageUrl(listing: {
+  image_url?: string | null | undefined;
+  image_path?: string | null | undefined;
+}): string | null {
   const url = listing.image_url;
-  if (!url) return null;
-  return url.startsWith("http") ? url : `${API_URL}${url}`;
+  if (url) return url.startsWith("http") ? url : `${API_URL}${url}`;
+  const path = listing.image_path;
+  if (!path) return null;
+  return `${API_URL}/uploads/${path.replace(/^\/+/, "")}`;
 }

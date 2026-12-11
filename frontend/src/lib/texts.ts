@@ -413,6 +413,22 @@ export const ui = {
   overview: "Tableau de bord",
 };
 
+/** The two pages the router shows when nothing else can be shown. */
+export const errorPages = {
+  notFound: {
+    code: "404",
+    title: "Page introuvable",
+    text: "Cette page n'existe pas ou a ete deplacee.",
+    cta: "Retour a l'accueil",
+  },
+  crash: {
+    title: "Cette page ne s'est pas chargee",
+    text: "Une erreur est survenue de notre cote. Reessayez ou revenez a l'accueil.",
+    retry: "Reessayer",
+    home: "Retour a l'accueil",
+  },
+};
+
 /** Short labels reused by every card, table and detail panel. */
 export const fields = {
   category: "Categorie",
@@ -640,7 +656,7 @@ export const supplier = {
 export const company = {
   home: {
     subtitle: (wilaya: string) => `Unite de transformation · ${wilaya}`,
-    newMatches: "Correspondances",
+    newMatches: "Nouvelles correspondances",
     activeBatches: "Lots en cours",
     stock: "Stock de produits",
     ordersToHandle: "Commandes a traiter",

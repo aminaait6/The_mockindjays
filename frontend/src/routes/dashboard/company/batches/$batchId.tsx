@@ -34,6 +34,11 @@ export const Route = createFileRoute("/dashboard/company/batches/$batchId")({
 
 function BatchDetail() {
   const { batchId } = Route.useParams();
+  return <BatchDetailView batchId={batchId} />;
+}
+
+/** The page, taking its id as a prop so it can be mounted on its own. */
+export function BatchDetailView({ batchId }: { batchId: string }) {
   const id = Number(batchId);
   const query = useQuery({ queryKey: keys.batch(id), queryFn: () => api.getBatch(id) });
 

@@ -17,12 +17,16 @@ Un seul circuit, trois roles, chaque lot tracable : dechet -> ressource -> valeu
 
 | Couche | Technologie |
 | --- | --- |
-| Frontend | Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui |
+| Frontend | TanStack Start (Vite + TanStack Router) + TypeScript + Tailwind CSS v4 + shadcn/ui + TanStack Query |
 | Backend | FastAPI + SQLAlchemy 2.0 + psycopg + pydantic-settings + bcrypt + PyJWT |
 | Base de donnees & fichiers | Supabase (Postgres + Storage) |
 | IA | Gemini API (package `google-genai`) |
 
 Pas de Docker, pas d'Alembic (`Base.metadata.create_all`), pas de librairie de state supplementaire.
+
+> Le frontend a ete concu avec [Lovable](https://lovable.dev) : sa charte graphique (couleurs,
+> polices, rayons, ombres, composants) est la reference et ne doit pas etre redessinee. Les tokens
+> sont dans `frontend/src/styles.css`. Voir `frontend/README.md`.
 
 > **Sans Supabase configure**, le backend bascule automatiquement sur un fichier SQLite local
 > (`backend/dev.db`) : l'equipe peut tout lancer sans aucune credential.
@@ -154,7 +158,7 @@ Une branche par membre, PR vers `main` (jamais de push direct sur `main`).
 | Branche | Perimetre |
 | --- | --- |
 | `m1-backend` | API FastAPI, modeles, migrations de schema |
-| `m2-frontend` | Pages Next.js, composants, UI |
+| `m2-frontend` | Pages TanStack Router, composants, UI |
 | `m3-ai` | Integration Gemini, recommandations, prompts |
 | `m4-integration` | Supabase, deploiement, collage frontend/backend |
 

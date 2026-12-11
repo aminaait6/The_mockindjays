@@ -31,6 +31,17 @@ export const Route = createFileRoute("/passport/$slug")({
 
 function PassportPage() {
   const { slug } = Route.useParams();
+  return <PassportView slug={slug} />;
+}
+
+/**
+ * The page itself, taking its slug as a prop.
+ *
+ * Split from the route so it can be mounted without the generated route tree:
+ * the whole public passport is worth testing, and a route component that
+ * reads its own params cannot be rendered on its own.
+ */
+export function PassportView({ slug }: { slug: string }) {
   const query = useQuery({
     queryKey: keys.passport(slug),
     queryFn: () => api.passport(slug),

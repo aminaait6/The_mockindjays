@@ -13,22 +13,23 @@ import type { ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/auth";
+import { errorPages } from "@/lib/texts";
 
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="font-display text-7xl font-semibold text-primary">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page introuvable</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Cette page n'existe pas ou a ete deplacee.
-        </p>
+        <h1 className="font-display text-7xl font-semibold text-primary">
+          {errorPages.notFound.code}
+        </h1>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">{errorPages.notFound.title}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{errorPages.notFound.text}</p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Retour a l'accueil
+            {errorPages.notFound.cta}
           </Link>
         </div>
       </div>
@@ -44,11 +45,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">
-          Cette page ne s'est pas chargee
+          {errorPages.crash.title}
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Une erreur est survenue de notre cote. Reessayez ou revenez a l'accueil.
-        </p>
+        <p className="mt-2 text-sm text-muted-foreground">{errorPages.crash.text}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
@@ -57,13 +56,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             }}
             className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Reessayer
+            {errorPages.crash.retry}
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-full border border-input bg-background px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Retour a l'accueil
+            {errorPages.crash.home}
           </a>
         </div>
       </div>
