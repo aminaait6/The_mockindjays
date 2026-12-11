@@ -37,7 +37,7 @@ import { buyer as t, textureLabels, ui } from "@/lib/texts";
 
 const TEXTURES = Object.keys(textureLabels);
 
-export const Route = createFileRoute("/dashboard/buyer/soil")({
+export const Route = createFileRoute("/dashboard/farmer/soil")({
   head: () => pageHead(t.soil.title, t.soil.subtitle),
   component: Soil,
 });

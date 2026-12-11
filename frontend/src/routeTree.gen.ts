@@ -18,33 +18,36 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardAccountRouteImport } from './routes/dashboard/account'
 import { Route as DashboardAdminRouteImport } from './routes/dashboard/admin'
-import { Route as DashboardBuyerRouteImport } from './routes/dashboard/buyer'
 import { Route as DashboardCompanyRouteImport } from './routes/dashboard/company'
-import { Route as DashboardSupplierRouteImport } from './routes/dashboard/supplier'
+import { Route as DashboardFarmerRouteImport } from './routes/dashboard/farmer'
 import { Route as PassportSlugRouteImport } from './routes/passport.$slug'
 import { Route as DashboardAdminIndexRouteImport } from './routes/dashboard/admin/index'
 import { Route as DashboardAdminLabRouteImport } from './routes/dashboard/admin/lab'
 import { Route as DashboardAdminUsersRouteImport } from './routes/dashboard/admin/users'
 import { Route as DashboardBuyerIndexRouteImport } from './routes/dashboard/buyer/index'
-import { Route as DashboardBuyerAdvisorRouteImport } from './routes/dashboard/buyer/advisor'
-import { Route as DashboardBuyerCatalogRouteImport } from './routes/dashboard/buyer/catalog'
-import { Route as DashboardBuyerOrdersRouteImport } from './routes/dashboard/buyer/orders'
-import { Route as DashboardBuyerSoilRouteImport } from './routes/dashboard/buyer/soil'
+import { Route as DashboardBuyerSplatRouteImport } from './routes/dashboard/buyer/$'
 import { Route as DashboardCompanyIndexRouteImport } from './routes/dashboard/company/index'
 import { Route as DashboardCompanyImpactRouteImport } from './routes/dashboard/company/impact'
 import { Route as DashboardCompanyMarketplaceRouteImport } from './routes/dashboard/company/marketplace'
 import { Route as DashboardCompanyMatchesRouteImport } from './routes/dashboard/company/matches'
 import { Route as DashboardCompanyOffersRouteImport } from './routes/dashboard/company/offers'
+import { Route as DashboardCompanyOnboardingRouteImport } from './routes/dashboard/company/onboarding'
 import { Route as DashboardCompanyOrdersRouteImport } from './routes/dashboard/company/orders'
 import { Route as DashboardCompanyProductionRouteImport } from './routes/dashboard/company/production'
 import { Route as DashboardCompanyProductsRouteImport } from './routes/dashboard/company/products'
+import { Route as DashboardFarmerIndexRouteImport } from './routes/dashboard/farmer/index'
+import { Route as DashboardFarmerAdvisorRouteImport } from './routes/dashboard/farmer/advisor'
+import { Route as DashboardFarmerCatalogRouteImport } from './routes/dashboard/farmer/catalog'
+import { Route as DashboardFarmerImpactRouteImport } from './routes/dashboard/farmer/impact'
+import { Route as DashboardFarmerListingsRouteImport } from './routes/dashboard/farmer/listings'
+import { Route as DashboardFarmerNewRouteImport } from './routes/dashboard/farmer/new'
+import { Route as DashboardFarmerOffersRouteImport } from './routes/dashboard/farmer/offers'
+import { Route as DashboardFarmerOrdersRouteImport } from './routes/dashboard/farmer/orders'
+import { Route as DashboardFarmerSoilRouteImport } from './routes/dashboard/farmer/soil'
 import { Route as DashboardSupplierIndexRouteImport } from './routes/dashboard/supplier/index'
-import { Route as DashboardSupplierImpactRouteImport } from './routes/dashboard/supplier/impact'
-import { Route as DashboardSupplierListingsRouteImport } from './routes/dashboard/supplier/listings'
-import { Route as DashboardSupplierNewRouteImport } from './routes/dashboard/supplier/new'
-import { Route as DashboardSupplierOffersRouteImport } from './routes/dashboard/supplier/offers'
-import { Route as DashboardBuyerProductsProductIdRouteImport } from './routes/dashboard/buyer/products/$productId'
+import { Route as DashboardSupplierSplatRouteImport } from './routes/dashboard/supplier/$'
 import { Route as DashboardCompanyBatchesBatchIdRouteImport } from './routes/dashboard/company/batches/$batchId'
+import { Route as DashboardFarmerProductsProductIdRouteImport } from './routes/dashboard/farmer/products/$productId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -91,19 +94,14 @@ const DashboardAdminRoute = DashboardAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardBuyerRoute = DashboardBuyerRouteImport.update({
-  id: '/buyer',
-  path: '/buyer',
-  getParentRoute: () => DashboardRoute,
-} as any)
 const DashboardCompanyRoute = DashboardCompanyRouteImport.update({
   id: '/company',
   path: '/company',
   getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardSupplierRoute = DashboardSupplierRouteImport.update({
-  id: '/supplier',
-  path: '/supplier',
+const DashboardFarmerRoute = DashboardFarmerRouteImport.update({
+  id: '/farmer',
+  path: '/farmer',
   getParentRoute: () => DashboardRoute,
 } as any)
 const PassportSlugRoute = PassportSlugRouteImport.update({
@@ -127,29 +125,14 @@ const DashboardAdminUsersRoute = DashboardAdminUsersRouteImport.update({
   getParentRoute: () => DashboardAdminRoute,
 } as any)
 const DashboardBuyerIndexRoute = DashboardBuyerIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => DashboardBuyerRoute,
+  id: '/buyer/',
+  path: '/buyer/',
+  getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardBuyerAdvisorRoute = DashboardBuyerAdvisorRouteImport.update({
-  id: '/advisor',
-  path: '/advisor',
-  getParentRoute: () => DashboardBuyerRoute,
-} as any)
-const DashboardBuyerCatalogRoute = DashboardBuyerCatalogRouteImport.update({
-  id: '/catalog',
-  path: '/catalog',
-  getParentRoute: () => DashboardBuyerRoute,
-} as any)
-const DashboardBuyerOrdersRoute = DashboardBuyerOrdersRouteImport.update({
-  id: '/orders',
-  path: '/orders',
-  getParentRoute: () => DashboardBuyerRoute,
-} as any)
-const DashboardBuyerSoilRoute = DashboardBuyerSoilRouteImport.update({
-  id: '/soil',
-  path: '/soil',
-  getParentRoute: () => DashboardBuyerRoute,
+const DashboardBuyerSplatRoute = DashboardBuyerSplatRouteImport.update({
+  id: '/buyer/$',
+  path: '/buyer/$',
+  getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardCompanyIndexRoute = DashboardCompanyIndexRouteImport.update({
   id: '/',
@@ -177,6 +160,12 @@ const DashboardCompanyOffersRoute = DashboardCompanyOffersRouteImport.update({
   path: '/offers',
   getParentRoute: () => DashboardCompanyRoute,
 } as any)
+const DashboardCompanyOnboardingRoute =
+  DashboardCompanyOnboardingRouteImport.update({
+    id: '/onboarding',
+    path: '/onboarding',
+    getParentRoute: () => DashboardCompanyRoute,
+  } as any)
 const DashboardCompanyOrdersRoute = DashboardCompanyOrdersRouteImport.update({
   id: '/orders',
   path: '/orders',
@@ -194,43 +183,72 @@ const DashboardCompanyProductsRoute =
     path: '/products',
     getParentRoute: () => DashboardCompanyRoute,
   } as any)
-const DashboardSupplierIndexRoute = DashboardSupplierIndexRouteImport.update({
+const DashboardFarmerIndexRoute = DashboardFarmerIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => DashboardSupplierRoute,
+  getParentRoute: () => DashboardFarmerRoute,
 } as any)
-const DashboardSupplierImpactRoute = DashboardSupplierImpactRouteImport.update({
+const DashboardFarmerAdvisorRoute = DashboardFarmerAdvisorRouteImport.update({
+  id: '/advisor',
+  path: '/advisor',
+  getParentRoute: () => DashboardFarmerRoute,
+} as any)
+const DashboardFarmerCatalogRoute = DashboardFarmerCatalogRouteImport.update({
+  id: '/catalog',
+  path: '/catalog',
+  getParentRoute: () => DashboardFarmerRoute,
+} as any)
+const DashboardFarmerImpactRoute = DashboardFarmerImpactRouteImport.update({
   id: '/impact',
   path: '/impact',
-  getParentRoute: () => DashboardSupplierRoute,
+  getParentRoute: () => DashboardFarmerRoute,
 } as any)
-const DashboardSupplierListingsRoute =
-  DashboardSupplierListingsRouteImport.update({
-    id: '/listings',
-    path: '/listings',
-    getParentRoute: () => DashboardSupplierRoute,
-  } as any)
-const DashboardSupplierNewRoute = DashboardSupplierNewRouteImport.update({
+const DashboardFarmerListingsRoute = DashboardFarmerListingsRouteImport.update({
+  id: '/listings',
+  path: '/listings',
+  getParentRoute: () => DashboardFarmerRoute,
+} as any)
+const DashboardFarmerNewRoute = DashboardFarmerNewRouteImport.update({
   id: '/new',
   path: '/new',
-  getParentRoute: () => DashboardSupplierRoute,
+  getParentRoute: () => DashboardFarmerRoute,
 } as any)
-const DashboardSupplierOffersRoute = DashboardSupplierOffersRouteImport.update({
+const DashboardFarmerOffersRoute = DashboardFarmerOffersRouteImport.update({
   id: '/offers',
   path: '/offers',
-  getParentRoute: () => DashboardSupplierRoute,
+  getParentRoute: () => DashboardFarmerRoute,
 } as any)
-const DashboardBuyerProductsProductIdRoute =
-  DashboardBuyerProductsProductIdRouteImport.update({
-    id: '/products/$productId',
-    path: '/products/$productId',
-    getParentRoute: () => DashboardBuyerRoute,
-  } as any)
+const DashboardFarmerOrdersRoute = DashboardFarmerOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => DashboardFarmerRoute,
+} as any)
+const DashboardFarmerSoilRoute = DashboardFarmerSoilRouteImport.update({
+  id: '/soil',
+  path: '/soil',
+  getParentRoute: () => DashboardFarmerRoute,
+} as any)
+const DashboardSupplierIndexRoute = DashboardSupplierIndexRouteImport.update({
+  id: '/supplier/',
+  path: '/supplier/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardSupplierSplatRoute = DashboardSupplierSplatRouteImport.update({
+  id: '/supplier/$',
+  path: '/supplier/$',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardCompanyBatchesBatchIdRoute =
   DashboardCompanyBatchesBatchIdRouteImport.update({
     id: '/batches/$batchId',
     path: '/batches/$batchId',
     getParentRoute: () => DashboardCompanyRoute,
+  } as any)
+const DashboardFarmerProductsProductIdRoute =
+  DashboardFarmerProductsProductIdRouteImport.update({
+    id: '/products/$productId',
+    path: '/products/$productId',
+    getParentRoute: () => DashboardFarmerRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -242,34 +260,37 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/dashboard/account': typeof DashboardAccountRoute
   '/dashboard/admin': typeof DashboardAdminRouteWithChildren
-  '/dashboard/buyer': typeof DashboardBuyerRouteWithChildren
   '/dashboard/company': typeof DashboardCompanyRouteWithChildren
-  '/dashboard/supplier': typeof DashboardSupplierRouteWithChildren
+  '/dashboard/farmer': typeof DashboardFarmerRouteWithChildren
   '/passport/$slug': typeof PassportSlugRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/admin/lab': typeof DashboardAdminLabRoute
   '/dashboard/admin/users': typeof DashboardAdminUsersRoute
-  '/dashboard/buyer/advisor': typeof DashboardBuyerAdvisorRoute
-  '/dashboard/buyer/catalog': typeof DashboardBuyerCatalogRoute
-  '/dashboard/buyer/orders': typeof DashboardBuyerOrdersRoute
-  '/dashboard/buyer/soil': typeof DashboardBuyerSoilRoute
+  '/dashboard/buyer/$': typeof DashboardBuyerSplatRoute
   '/dashboard/company/impact': typeof DashboardCompanyImpactRoute
   '/dashboard/company/marketplace': typeof DashboardCompanyMarketplaceRoute
   '/dashboard/company/matches': typeof DashboardCompanyMatchesRoute
   '/dashboard/company/offers': typeof DashboardCompanyOffersRoute
+  '/dashboard/company/onboarding': typeof DashboardCompanyOnboardingRoute
   '/dashboard/company/orders': typeof DashboardCompanyOrdersRoute
   '/dashboard/company/production': typeof DashboardCompanyProductionRoute
   '/dashboard/company/products': typeof DashboardCompanyProductsRoute
-  '/dashboard/supplier/impact': typeof DashboardSupplierImpactRoute
-  '/dashboard/supplier/listings': typeof DashboardSupplierListingsRoute
-  '/dashboard/supplier/new': typeof DashboardSupplierNewRoute
-  '/dashboard/supplier/offers': typeof DashboardSupplierOffersRoute
+  '/dashboard/farmer/advisor': typeof DashboardFarmerAdvisorRoute
+  '/dashboard/farmer/catalog': typeof DashboardFarmerCatalogRoute
+  '/dashboard/farmer/impact': typeof DashboardFarmerImpactRoute
+  '/dashboard/farmer/listings': typeof DashboardFarmerListingsRoute
+  '/dashboard/farmer/new': typeof DashboardFarmerNewRoute
+  '/dashboard/farmer/offers': typeof DashboardFarmerOffersRoute
+  '/dashboard/farmer/orders': typeof DashboardFarmerOrdersRoute
+  '/dashboard/farmer/soil': typeof DashboardFarmerSoilRoute
+  '/dashboard/supplier/$': typeof DashboardSupplierSplatRoute
   '/dashboard/admin/': typeof DashboardAdminIndexRoute
   '/dashboard/buyer/': typeof DashboardBuyerIndexRoute
   '/dashboard/company/': typeof DashboardCompanyIndexRoute
+  '/dashboard/farmer/': typeof DashboardFarmerIndexRoute
   '/dashboard/supplier/': typeof DashboardSupplierIndexRoute
-  '/dashboard/buyer/products/$productId': typeof DashboardBuyerProductsProductIdRoute
   '/dashboard/company/batches/$batchId': typeof DashboardCompanyBatchesBatchIdRoute
+  '/dashboard/farmer/products/$productId': typeof DashboardFarmerProductsProductIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -282,27 +303,31 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardIndexRoute
   '/dashboard/admin/lab': typeof DashboardAdminLabRoute
   '/dashboard/admin/users': typeof DashboardAdminUsersRoute
-  '/dashboard/buyer/advisor': typeof DashboardBuyerAdvisorRoute
-  '/dashboard/buyer/catalog': typeof DashboardBuyerCatalogRoute
-  '/dashboard/buyer/orders': typeof DashboardBuyerOrdersRoute
-  '/dashboard/buyer/soil': typeof DashboardBuyerSoilRoute
+  '/dashboard/buyer/$': typeof DashboardBuyerSplatRoute
   '/dashboard/company/impact': typeof DashboardCompanyImpactRoute
   '/dashboard/company/marketplace': typeof DashboardCompanyMarketplaceRoute
   '/dashboard/company/matches': typeof DashboardCompanyMatchesRoute
   '/dashboard/company/offers': typeof DashboardCompanyOffersRoute
+  '/dashboard/company/onboarding': typeof DashboardCompanyOnboardingRoute
   '/dashboard/company/orders': typeof DashboardCompanyOrdersRoute
   '/dashboard/company/production': typeof DashboardCompanyProductionRoute
   '/dashboard/company/products': typeof DashboardCompanyProductsRoute
-  '/dashboard/supplier/impact': typeof DashboardSupplierImpactRoute
-  '/dashboard/supplier/listings': typeof DashboardSupplierListingsRoute
-  '/dashboard/supplier/new': typeof DashboardSupplierNewRoute
-  '/dashboard/supplier/offers': typeof DashboardSupplierOffersRoute
+  '/dashboard/farmer/advisor': typeof DashboardFarmerAdvisorRoute
+  '/dashboard/farmer/catalog': typeof DashboardFarmerCatalogRoute
+  '/dashboard/farmer/impact': typeof DashboardFarmerImpactRoute
+  '/dashboard/farmer/listings': typeof DashboardFarmerListingsRoute
+  '/dashboard/farmer/new': typeof DashboardFarmerNewRoute
+  '/dashboard/farmer/offers': typeof DashboardFarmerOffersRoute
+  '/dashboard/farmer/orders': typeof DashboardFarmerOrdersRoute
+  '/dashboard/farmer/soil': typeof DashboardFarmerSoilRoute
+  '/dashboard/supplier/$': typeof DashboardSupplierSplatRoute
   '/dashboard/admin': typeof DashboardAdminIndexRoute
   '/dashboard/buyer': typeof DashboardBuyerIndexRoute
   '/dashboard/company': typeof DashboardCompanyIndexRoute
+  '/dashboard/farmer': typeof DashboardFarmerIndexRoute
   '/dashboard/supplier': typeof DashboardSupplierIndexRoute
-  '/dashboard/buyer/products/$productId': typeof DashboardBuyerProductsProductIdRoute
   '/dashboard/company/batches/$batchId': typeof DashboardCompanyBatchesBatchIdRoute
+  '/dashboard/farmer/products/$productId': typeof DashboardFarmerProductsProductIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -314,34 +339,37 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/dashboard/account': typeof DashboardAccountRoute
   '/dashboard/admin': typeof DashboardAdminRouteWithChildren
-  '/dashboard/buyer': typeof DashboardBuyerRouteWithChildren
   '/dashboard/company': typeof DashboardCompanyRouteWithChildren
-  '/dashboard/supplier': typeof DashboardSupplierRouteWithChildren
+  '/dashboard/farmer': typeof DashboardFarmerRouteWithChildren
   '/passport/$slug': typeof PassportSlugRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/admin/lab': typeof DashboardAdminLabRoute
   '/dashboard/admin/users': typeof DashboardAdminUsersRoute
-  '/dashboard/buyer/advisor': typeof DashboardBuyerAdvisorRoute
-  '/dashboard/buyer/catalog': typeof DashboardBuyerCatalogRoute
-  '/dashboard/buyer/orders': typeof DashboardBuyerOrdersRoute
-  '/dashboard/buyer/soil': typeof DashboardBuyerSoilRoute
+  '/dashboard/buyer/$': typeof DashboardBuyerSplatRoute
   '/dashboard/company/impact': typeof DashboardCompanyImpactRoute
   '/dashboard/company/marketplace': typeof DashboardCompanyMarketplaceRoute
   '/dashboard/company/matches': typeof DashboardCompanyMatchesRoute
   '/dashboard/company/offers': typeof DashboardCompanyOffersRoute
+  '/dashboard/company/onboarding': typeof DashboardCompanyOnboardingRoute
   '/dashboard/company/orders': typeof DashboardCompanyOrdersRoute
   '/dashboard/company/production': typeof DashboardCompanyProductionRoute
   '/dashboard/company/products': typeof DashboardCompanyProductsRoute
-  '/dashboard/supplier/impact': typeof DashboardSupplierImpactRoute
-  '/dashboard/supplier/listings': typeof DashboardSupplierListingsRoute
-  '/dashboard/supplier/new': typeof DashboardSupplierNewRoute
-  '/dashboard/supplier/offers': typeof DashboardSupplierOffersRoute
+  '/dashboard/farmer/advisor': typeof DashboardFarmerAdvisorRoute
+  '/dashboard/farmer/catalog': typeof DashboardFarmerCatalogRoute
+  '/dashboard/farmer/impact': typeof DashboardFarmerImpactRoute
+  '/dashboard/farmer/listings': typeof DashboardFarmerListingsRoute
+  '/dashboard/farmer/new': typeof DashboardFarmerNewRoute
+  '/dashboard/farmer/offers': typeof DashboardFarmerOffersRoute
+  '/dashboard/farmer/orders': typeof DashboardFarmerOrdersRoute
+  '/dashboard/farmer/soil': typeof DashboardFarmerSoilRoute
+  '/dashboard/supplier/$': typeof DashboardSupplierSplatRoute
   '/dashboard/admin/': typeof DashboardAdminIndexRoute
   '/dashboard/buyer/': typeof DashboardBuyerIndexRoute
   '/dashboard/company/': typeof DashboardCompanyIndexRoute
+  '/dashboard/farmer/': typeof DashboardFarmerIndexRoute
   '/dashboard/supplier/': typeof DashboardSupplierIndexRoute
-  '/dashboard/buyer/products/$productId': typeof DashboardBuyerProductsProductIdRoute
   '/dashboard/company/batches/$batchId': typeof DashboardCompanyBatchesBatchIdRoute
+  '/dashboard/farmer/products/$productId': typeof DashboardFarmerProductsProductIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -354,34 +382,37 @@ export interface FileRouteTypes {
     | '/register'
     | '/dashboard/account'
     | '/dashboard/admin'
-    | '/dashboard/buyer'
     | '/dashboard/company'
-    | '/dashboard/supplier'
+    | '/dashboard/farmer'
     | '/passport/$slug'
     | '/dashboard/'
     | '/dashboard/admin/lab'
     | '/dashboard/admin/users'
-    | '/dashboard/buyer/advisor'
-    | '/dashboard/buyer/catalog'
-    | '/dashboard/buyer/orders'
-    | '/dashboard/buyer/soil'
+    | '/dashboard/buyer/$'
     | '/dashboard/company/impact'
     | '/dashboard/company/marketplace'
     | '/dashboard/company/matches'
     | '/dashboard/company/offers'
+    | '/dashboard/company/onboarding'
     | '/dashboard/company/orders'
     | '/dashboard/company/production'
     | '/dashboard/company/products'
-    | '/dashboard/supplier/impact'
-    | '/dashboard/supplier/listings'
-    | '/dashboard/supplier/new'
-    | '/dashboard/supplier/offers'
+    | '/dashboard/farmer/advisor'
+    | '/dashboard/farmer/catalog'
+    | '/dashboard/farmer/impact'
+    | '/dashboard/farmer/listings'
+    | '/dashboard/farmer/new'
+    | '/dashboard/farmer/offers'
+    | '/dashboard/farmer/orders'
+    | '/dashboard/farmer/soil'
+    | '/dashboard/supplier/$'
     | '/dashboard/admin/'
     | '/dashboard/buyer/'
     | '/dashboard/company/'
+    | '/dashboard/farmer/'
     | '/dashboard/supplier/'
-    | '/dashboard/buyer/products/$productId'
     | '/dashboard/company/batches/$batchId'
+    | '/dashboard/farmer/products/$productId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -394,27 +425,31 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/dashboard/admin/lab'
     | '/dashboard/admin/users'
-    | '/dashboard/buyer/advisor'
-    | '/dashboard/buyer/catalog'
-    | '/dashboard/buyer/orders'
-    | '/dashboard/buyer/soil'
+    | '/dashboard/buyer/$'
     | '/dashboard/company/impact'
     | '/dashboard/company/marketplace'
     | '/dashboard/company/matches'
     | '/dashboard/company/offers'
+    | '/dashboard/company/onboarding'
     | '/dashboard/company/orders'
     | '/dashboard/company/production'
     | '/dashboard/company/products'
-    | '/dashboard/supplier/impact'
-    | '/dashboard/supplier/listings'
-    | '/dashboard/supplier/new'
-    | '/dashboard/supplier/offers'
+    | '/dashboard/farmer/advisor'
+    | '/dashboard/farmer/catalog'
+    | '/dashboard/farmer/impact'
+    | '/dashboard/farmer/listings'
+    | '/dashboard/farmer/new'
+    | '/dashboard/farmer/offers'
+    | '/dashboard/farmer/orders'
+    | '/dashboard/farmer/soil'
+    | '/dashboard/supplier/$'
     | '/dashboard/admin'
     | '/dashboard/buyer'
     | '/dashboard/company'
+    | '/dashboard/farmer'
     | '/dashboard/supplier'
-    | '/dashboard/buyer/products/$productId'
     | '/dashboard/company/batches/$batchId'
+    | '/dashboard/farmer/products/$productId'
   id:
     | '__root__'
     | '/'
@@ -425,34 +460,37 @@ export interface FileRouteTypes {
     | '/register'
     | '/dashboard/account'
     | '/dashboard/admin'
-    | '/dashboard/buyer'
     | '/dashboard/company'
-    | '/dashboard/supplier'
+    | '/dashboard/farmer'
     | '/passport/$slug'
     | '/dashboard/'
     | '/dashboard/admin/lab'
     | '/dashboard/admin/users'
-    | '/dashboard/buyer/advisor'
-    | '/dashboard/buyer/catalog'
-    | '/dashboard/buyer/orders'
-    | '/dashboard/buyer/soil'
+    | '/dashboard/buyer/$'
     | '/dashboard/company/impact'
     | '/dashboard/company/marketplace'
     | '/dashboard/company/matches'
     | '/dashboard/company/offers'
+    | '/dashboard/company/onboarding'
     | '/dashboard/company/orders'
     | '/dashboard/company/production'
     | '/dashboard/company/products'
-    | '/dashboard/supplier/impact'
-    | '/dashboard/supplier/listings'
-    | '/dashboard/supplier/new'
-    | '/dashboard/supplier/offers'
+    | '/dashboard/farmer/advisor'
+    | '/dashboard/farmer/catalog'
+    | '/dashboard/farmer/impact'
+    | '/dashboard/farmer/listings'
+    | '/dashboard/farmer/new'
+    | '/dashboard/farmer/offers'
+    | '/dashboard/farmer/orders'
+    | '/dashboard/farmer/soil'
+    | '/dashboard/supplier/$'
     | '/dashboard/admin/'
     | '/dashboard/buyer/'
     | '/dashboard/company/'
+    | '/dashboard/farmer/'
     | '/dashboard/supplier/'
-    | '/dashboard/buyer/products/$productId'
     | '/dashboard/company/batches/$batchId'
+    | '/dashboard/farmer/products/$productId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -530,13 +568,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAdminRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/dashboard/buyer': {
-      id: '/dashboard/buyer'
-      path: '/buyer'
-      fullPath: '/dashboard/buyer'
-      preLoaderRoute: typeof DashboardBuyerRouteImport
-      parentRoute: typeof DashboardRoute
-    }
     '/dashboard/company': {
       id: '/dashboard/company'
       path: '/company'
@@ -544,11 +575,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardCompanyRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/dashboard/supplier': {
-      id: '/dashboard/supplier'
-      path: '/supplier'
-      fullPath: '/dashboard/supplier'
-      preLoaderRoute: typeof DashboardSupplierRouteImport
+    '/dashboard/farmer': {
+      id: '/dashboard/farmer'
+      path: '/farmer'
+      fullPath: '/dashboard/farmer'
+      preLoaderRoute: typeof DashboardFarmerRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/passport/$slug': {
@@ -581,38 +612,17 @@ declare module '@tanstack/react-router' {
     }
     '/dashboard/buyer/': {
       id: '/dashboard/buyer/'
-      path: '/'
+      path: '/buyer'
       fullPath: '/dashboard/buyer/'
       preLoaderRoute: typeof DashboardBuyerIndexRouteImport
-      parentRoute: typeof DashboardBuyerRoute
+      parentRoute: typeof DashboardRoute
     }
-    '/dashboard/buyer/advisor': {
-      id: '/dashboard/buyer/advisor'
-      path: '/advisor'
-      fullPath: '/dashboard/buyer/advisor'
-      preLoaderRoute: typeof DashboardBuyerAdvisorRouteImport
-      parentRoute: typeof DashboardBuyerRoute
-    }
-    '/dashboard/buyer/catalog': {
-      id: '/dashboard/buyer/catalog'
-      path: '/catalog'
-      fullPath: '/dashboard/buyer/catalog'
-      preLoaderRoute: typeof DashboardBuyerCatalogRouteImport
-      parentRoute: typeof DashboardBuyerRoute
-    }
-    '/dashboard/buyer/orders': {
-      id: '/dashboard/buyer/orders'
-      path: '/orders'
-      fullPath: '/dashboard/buyer/orders'
-      preLoaderRoute: typeof DashboardBuyerOrdersRouteImport
-      parentRoute: typeof DashboardBuyerRoute
-    }
-    '/dashboard/buyer/soil': {
-      id: '/dashboard/buyer/soil'
-      path: '/soil'
-      fullPath: '/dashboard/buyer/soil'
-      preLoaderRoute: typeof DashboardBuyerSoilRouteImport
-      parentRoute: typeof DashboardBuyerRoute
+    '/dashboard/buyer/$': {
+      id: '/dashboard/buyer/$'
+      path: '/buyer/$'
+      fullPath: '/dashboard/buyer/$'
+      preLoaderRoute: typeof DashboardBuyerSplatRouteImport
+      parentRoute: typeof DashboardRoute
     }
     '/dashboard/company/': {
       id: '/dashboard/company/'
@@ -649,6 +659,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardCompanyOffersRouteImport
       parentRoute: typeof DashboardCompanyRoute
     }
+    '/dashboard/company/onboarding': {
+      id: '/dashboard/company/onboarding'
+      path: '/onboarding'
+      fullPath: '/dashboard/company/onboarding'
+      preLoaderRoute: typeof DashboardCompanyOnboardingRouteImport
+      parentRoute: typeof DashboardCompanyRoute
+    }
     '/dashboard/company/orders': {
       id: '/dashboard/company/orders'
       path: '/orders'
@@ -670,47 +687,82 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardCompanyProductsRouteImport
       parentRoute: typeof DashboardCompanyRoute
     }
+    '/dashboard/farmer/': {
+      id: '/dashboard/farmer/'
+      path: '/'
+      fullPath: '/dashboard/farmer/'
+      preLoaderRoute: typeof DashboardFarmerIndexRouteImport
+      parentRoute: typeof DashboardFarmerRoute
+    }
+    '/dashboard/farmer/advisor': {
+      id: '/dashboard/farmer/advisor'
+      path: '/advisor'
+      fullPath: '/dashboard/farmer/advisor'
+      preLoaderRoute: typeof DashboardFarmerAdvisorRouteImport
+      parentRoute: typeof DashboardFarmerRoute
+    }
+    '/dashboard/farmer/catalog': {
+      id: '/dashboard/farmer/catalog'
+      path: '/catalog'
+      fullPath: '/dashboard/farmer/catalog'
+      preLoaderRoute: typeof DashboardFarmerCatalogRouteImport
+      parentRoute: typeof DashboardFarmerRoute
+    }
+    '/dashboard/farmer/impact': {
+      id: '/dashboard/farmer/impact'
+      path: '/impact'
+      fullPath: '/dashboard/farmer/impact'
+      preLoaderRoute: typeof DashboardFarmerImpactRouteImport
+      parentRoute: typeof DashboardFarmerRoute
+    }
+    '/dashboard/farmer/listings': {
+      id: '/dashboard/farmer/listings'
+      path: '/listings'
+      fullPath: '/dashboard/farmer/listings'
+      preLoaderRoute: typeof DashboardFarmerListingsRouteImport
+      parentRoute: typeof DashboardFarmerRoute
+    }
+    '/dashboard/farmer/new': {
+      id: '/dashboard/farmer/new'
+      path: '/new'
+      fullPath: '/dashboard/farmer/new'
+      preLoaderRoute: typeof DashboardFarmerNewRouteImport
+      parentRoute: typeof DashboardFarmerRoute
+    }
+    '/dashboard/farmer/offers': {
+      id: '/dashboard/farmer/offers'
+      path: '/offers'
+      fullPath: '/dashboard/farmer/offers'
+      preLoaderRoute: typeof DashboardFarmerOffersRouteImport
+      parentRoute: typeof DashboardFarmerRoute
+    }
+    '/dashboard/farmer/orders': {
+      id: '/dashboard/farmer/orders'
+      path: '/orders'
+      fullPath: '/dashboard/farmer/orders'
+      preLoaderRoute: typeof DashboardFarmerOrdersRouteImport
+      parentRoute: typeof DashboardFarmerRoute
+    }
+    '/dashboard/farmer/soil': {
+      id: '/dashboard/farmer/soil'
+      path: '/soil'
+      fullPath: '/dashboard/farmer/soil'
+      preLoaderRoute: typeof DashboardFarmerSoilRouteImport
+      parentRoute: typeof DashboardFarmerRoute
+    }
     '/dashboard/supplier/': {
       id: '/dashboard/supplier/'
-      path: '/'
+      path: '/supplier'
       fullPath: '/dashboard/supplier/'
       preLoaderRoute: typeof DashboardSupplierIndexRouteImport
-      parentRoute: typeof DashboardSupplierRoute
+      parentRoute: typeof DashboardRoute
     }
-    '/dashboard/supplier/impact': {
-      id: '/dashboard/supplier/impact'
-      path: '/impact'
-      fullPath: '/dashboard/supplier/impact'
-      preLoaderRoute: typeof DashboardSupplierImpactRouteImport
-      parentRoute: typeof DashboardSupplierRoute
-    }
-    '/dashboard/supplier/listings': {
-      id: '/dashboard/supplier/listings'
-      path: '/listings'
-      fullPath: '/dashboard/supplier/listings'
-      preLoaderRoute: typeof DashboardSupplierListingsRouteImport
-      parentRoute: typeof DashboardSupplierRoute
-    }
-    '/dashboard/supplier/new': {
-      id: '/dashboard/supplier/new'
-      path: '/new'
-      fullPath: '/dashboard/supplier/new'
-      preLoaderRoute: typeof DashboardSupplierNewRouteImport
-      parentRoute: typeof DashboardSupplierRoute
-    }
-    '/dashboard/supplier/offers': {
-      id: '/dashboard/supplier/offers'
-      path: '/offers'
-      fullPath: '/dashboard/supplier/offers'
-      preLoaderRoute: typeof DashboardSupplierOffersRouteImport
-      parentRoute: typeof DashboardSupplierRoute
-    }
-    '/dashboard/buyer/products/$productId': {
-      id: '/dashboard/buyer/products/$productId'
-      path: '/products/$productId'
-      fullPath: '/dashboard/buyer/products/$productId'
-      preLoaderRoute: typeof DashboardBuyerProductsProductIdRouteImport
-      parentRoute: typeof DashboardBuyerRoute
+    '/dashboard/supplier/$': {
+      id: '/dashboard/supplier/$'
+      path: '/supplier/$'
+      fullPath: '/dashboard/supplier/$'
+      preLoaderRoute: typeof DashboardSupplierSplatRouteImport
+      parentRoute: typeof DashboardRoute
     }
     '/dashboard/company/batches/$batchId': {
       id: '/dashboard/company/batches/$batchId'
@@ -718,6 +770,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/company/batches/$batchId'
       preLoaderRoute: typeof DashboardCompanyBatchesBatchIdRouteImport
       parentRoute: typeof DashboardCompanyRoute
+    }
+    '/dashboard/farmer/products/$productId': {
+      id: '/dashboard/farmer/products/$productId'
+      path: '/products/$productId'
+      fullPath: '/dashboard/farmer/products/$productId'
+      preLoaderRoute: typeof DashboardFarmerProductsProductIdRouteImport
+      parentRoute: typeof DashboardFarmerRoute
     }
   }
 }
@@ -738,33 +797,12 @@ const DashboardAdminRouteWithChildren = DashboardAdminRoute._addFileChildren(
   DashboardAdminRouteChildren,
 )
 
-interface DashboardBuyerRouteChildren {
-  DashboardBuyerAdvisorRoute: typeof DashboardBuyerAdvisorRoute
-  DashboardBuyerCatalogRoute: typeof DashboardBuyerCatalogRoute
-  DashboardBuyerOrdersRoute: typeof DashboardBuyerOrdersRoute
-  DashboardBuyerSoilRoute: typeof DashboardBuyerSoilRoute
-  DashboardBuyerIndexRoute: typeof DashboardBuyerIndexRoute
-  DashboardBuyerProductsProductIdRoute: typeof DashboardBuyerProductsProductIdRoute
-}
-
-const DashboardBuyerRouteChildren: DashboardBuyerRouteChildren = {
-  DashboardBuyerAdvisorRoute: DashboardBuyerAdvisorRoute,
-  DashboardBuyerCatalogRoute: DashboardBuyerCatalogRoute,
-  DashboardBuyerOrdersRoute: DashboardBuyerOrdersRoute,
-  DashboardBuyerSoilRoute: DashboardBuyerSoilRoute,
-  DashboardBuyerIndexRoute: DashboardBuyerIndexRoute,
-  DashboardBuyerProductsProductIdRoute: DashboardBuyerProductsProductIdRoute,
-}
-
-const DashboardBuyerRouteWithChildren = DashboardBuyerRoute._addFileChildren(
-  DashboardBuyerRouteChildren,
-)
-
 interface DashboardCompanyRouteChildren {
   DashboardCompanyImpactRoute: typeof DashboardCompanyImpactRoute
   DashboardCompanyMarketplaceRoute: typeof DashboardCompanyMarketplaceRoute
   DashboardCompanyMatchesRoute: typeof DashboardCompanyMatchesRoute
   DashboardCompanyOffersRoute: typeof DashboardCompanyOffersRoute
+  DashboardCompanyOnboardingRoute: typeof DashboardCompanyOnboardingRoute
   DashboardCompanyOrdersRoute: typeof DashboardCompanyOrdersRoute
   DashboardCompanyProductionRoute: typeof DashboardCompanyProductionRoute
   DashboardCompanyProductsRoute: typeof DashboardCompanyProductsRoute
@@ -777,6 +815,7 @@ const DashboardCompanyRouteChildren: DashboardCompanyRouteChildren = {
   DashboardCompanyMarketplaceRoute: DashboardCompanyMarketplaceRoute,
   DashboardCompanyMatchesRoute: DashboardCompanyMatchesRoute,
   DashboardCompanyOffersRoute: DashboardCompanyOffersRoute,
+  DashboardCompanyOnboardingRoute: DashboardCompanyOnboardingRoute,
   DashboardCompanyOrdersRoute: DashboardCompanyOrdersRoute,
   DashboardCompanyProductionRoute: DashboardCompanyProductionRoute,
   DashboardCompanyProductsRoute: DashboardCompanyProductsRoute,
@@ -787,41 +826,58 @@ const DashboardCompanyRouteChildren: DashboardCompanyRouteChildren = {
 const DashboardCompanyRouteWithChildren =
   DashboardCompanyRoute._addFileChildren(DashboardCompanyRouteChildren)
 
-interface DashboardSupplierRouteChildren {
-  DashboardSupplierImpactRoute: typeof DashboardSupplierImpactRoute
-  DashboardSupplierListingsRoute: typeof DashboardSupplierListingsRoute
-  DashboardSupplierNewRoute: typeof DashboardSupplierNewRoute
-  DashboardSupplierOffersRoute: typeof DashboardSupplierOffersRoute
-  DashboardSupplierIndexRoute: typeof DashboardSupplierIndexRoute
+interface DashboardFarmerRouteChildren {
+  DashboardFarmerAdvisorRoute: typeof DashboardFarmerAdvisorRoute
+  DashboardFarmerCatalogRoute: typeof DashboardFarmerCatalogRoute
+  DashboardFarmerImpactRoute: typeof DashboardFarmerImpactRoute
+  DashboardFarmerListingsRoute: typeof DashboardFarmerListingsRoute
+  DashboardFarmerNewRoute: typeof DashboardFarmerNewRoute
+  DashboardFarmerOffersRoute: typeof DashboardFarmerOffersRoute
+  DashboardFarmerOrdersRoute: typeof DashboardFarmerOrdersRoute
+  DashboardFarmerSoilRoute: typeof DashboardFarmerSoilRoute
+  DashboardFarmerIndexRoute: typeof DashboardFarmerIndexRoute
+  DashboardFarmerProductsProductIdRoute: typeof DashboardFarmerProductsProductIdRoute
 }
 
-const DashboardSupplierRouteChildren: DashboardSupplierRouteChildren = {
-  DashboardSupplierImpactRoute: DashboardSupplierImpactRoute,
-  DashboardSupplierListingsRoute: DashboardSupplierListingsRoute,
-  DashboardSupplierNewRoute: DashboardSupplierNewRoute,
-  DashboardSupplierOffersRoute: DashboardSupplierOffersRoute,
-  DashboardSupplierIndexRoute: DashboardSupplierIndexRoute,
+const DashboardFarmerRouteChildren: DashboardFarmerRouteChildren = {
+  DashboardFarmerAdvisorRoute: DashboardFarmerAdvisorRoute,
+  DashboardFarmerCatalogRoute: DashboardFarmerCatalogRoute,
+  DashboardFarmerImpactRoute: DashboardFarmerImpactRoute,
+  DashboardFarmerListingsRoute: DashboardFarmerListingsRoute,
+  DashboardFarmerNewRoute: DashboardFarmerNewRoute,
+  DashboardFarmerOffersRoute: DashboardFarmerOffersRoute,
+  DashboardFarmerOrdersRoute: DashboardFarmerOrdersRoute,
+  DashboardFarmerSoilRoute: DashboardFarmerSoilRoute,
+  DashboardFarmerIndexRoute: DashboardFarmerIndexRoute,
+  DashboardFarmerProductsProductIdRoute: DashboardFarmerProductsProductIdRoute,
 }
 
-const DashboardSupplierRouteWithChildren =
-  DashboardSupplierRoute._addFileChildren(DashboardSupplierRouteChildren)
+const DashboardFarmerRouteWithChildren = DashboardFarmerRoute._addFileChildren(
+  DashboardFarmerRouteChildren,
+)
 
 interface DashboardRouteChildren {
   DashboardAccountRoute: typeof DashboardAccountRoute
   DashboardAdminRoute: typeof DashboardAdminRouteWithChildren
-  DashboardBuyerRoute: typeof DashboardBuyerRouteWithChildren
   DashboardCompanyRoute: typeof DashboardCompanyRouteWithChildren
-  DashboardSupplierRoute: typeof DashboardSupplierRouteWithChildren
+  DashboardFarmerRoute: typeof DashboardFarmerRouteWithChildren
   DashboardIndexRoute: typeof DashboardIndexRoute
+  DashboardBuyerSplatRoute: typeof DashboardBuyerSplatRoute
+  DashboardSupplierSplatRoute: typeof DashboardSupplierSplatRoute
+  DashboardBuyerIndexRoute: typeof DashboardBuyerIndexRoute
+  DashboardSupplierIndexRoute: typeof DashboardSupplierIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardAccountRoute: DashboardAccountRoute,
   DashboardAdminRoute: DashboardAdminRouteWithChildren,
-  DashboardBuyerRoute: DashboardBuyerRouteWithChildren,
   DashboardCompanyRoute: DashboardCompanyRouteWithChildren,
-  DashboardSupplierRoute: DashboardSupplierRouteWithChildren,
+  DashboardFarmerRoute: DashboardFarmerRouteWithChildren,
   DashboardIndexRoute: DashboardIndexRoute,
+  DashboardBuyerSplatRoute: DashboardBuyerSplatRoute,
+  DashboardSupplierSplatRoute: DashboardSupplierSplatRoute,
+  DashboardBuyerIndexRoute: DashboardBuyerIndexRoute,
+  DashboardSupplierIndexRoute: DashboardSupplierIndexRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(

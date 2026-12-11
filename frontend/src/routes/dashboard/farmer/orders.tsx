@@ -31,7 +31,7 @@ import { buyer as t, fields, orderStatusLabels, ui } from "@/lib/texts";
 
 const STATUSES: OrderStatus[] = ["placed", "confirmed", "delivered", "cancelled"];
 
-export const Route = createFileRoute("/dashboard/buyer/orders")({
+export const Route = createFileRoute("/dashboard/farmer/orders")({
   head: () => pageHead(t.orders.title, t.orders.subtitle),
   component: BuyerOrders,
 });
@@ -83,7 +83,7 @@ function BuyerOrders() {
             icon={ClipboardList}
             title={t.orders.empty.title}
             text={t.orders.empty.text}
-            action={{ label: t.orders.empty.cta, to: "/dashboard/buyer/advisor" }}
+            action={{ label: t.orders.empty.cta, to: "/dashboard/farmer/advisor" }}
           />
         }
       >
@@ -159,7 +159,7 @@ function OrderRow({ order }: { order: OrderOut }) {
 
         <Button variant="ghost" size="sm" className="min-h-11 rounded-full" asChild>
           <Link
-            to="/dashboard/buyer/products/$productId"
+            to="/dashboard/farmer/products/$productId"
             params={{ productId: String(order.product_id) }}
           >
             <QrCode className="size-4" /> {t.orders.passport}

@@ -30,7 +30,7 @@ class PlanInputIn(BaseModel):
     # without it: a visibly contaminated material blocks the calculation.
     # Set from the listing's AI result once the supply stream exposes it.
     contamination_visible: bool = Field(
-        default=False, description="Visible contamination reported on this material (rule 6)"
+        default=False, description="Contamination visible signalée sur cette matière (règle 6)"
     )
 
 
@@ -356,7 +356,9 @@ class OrderOut(BaseModel):
 class TransportImpactOut(BaseModel):
     distance_km: float | None = None
     co2e_kg: float | None = None
-    factor_source: str = Field(description="'to be provided' while the factor is unsourced")
+    factor_source: str = Field(
+        description="The factor's source, or 'a fournir' while it is unsourced"
+    )
 
 
 class SubstitutionOut(BaseModel):

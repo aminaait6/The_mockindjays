@@ -12,13 +12,14 @@
 import { screen, waitFor } from "@testing-library/react";
 import { describe, expect } from "vitest";
 
-import { ACCOUNTS, itWithApi as it, openPage, signIn } from "./harness";
+import { ACCOUNT_ROLES, ACCOUNTS, itWithApi as it, openPage, signIn } from "./harness";
 import { api, setToken } from "@/lib/api";
 import { company, ui } from "@/lib/texts";
 
 describe("SRS section 9 journey", () => {
-  it("logs in with every demo role and lands on that role's data", async () => {
-    for (const [role, email] of Object.entries(ACCOUNTS)) {
+  it("logs in with every demo account and lands on its role's data", async () => {
+    for (const [key, email] of Object.entries(ACCOUNTS)) {
+      const role = ACCOUNT_ROLES[key as keyof typeof ACCOUNTS];
       await signIn(email);
       const me = await api.me();
       expect(me.role, `${email} should be a ${role}`).toBe(role);
@@ -112,7 +113,9 @@ describe("SRS section 9 journey", () => {
 
     const cancelled = await api.cancelOrder(order.id);
     expect(cancelled.status).toBe("cancelled");
-  });
+    // Seven round trips to a real API, the advisor's scoring among them: this
+    // one needs more than the 5 s default, like the page tests.
+  }, 30_000);
 
   it("serves the public passport with its five stages and no supplier name", async () => {
     await signIn(ACCOUNTS.buyer);

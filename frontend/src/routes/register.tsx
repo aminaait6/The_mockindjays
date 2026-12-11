@@ -1,24 +1,24 @@
 /**
- * Registration (RF-T1): role, account, and — for a company — its criteria.
+ * Registration (RF-T1): pick a role, then create the account. Two steps.
  *
- * The company criteria are collected here because this is the only place the
- * API accepts them: `POST /auth/register` takes `company{...}` and
- * `PATCH /auth/me` does not. A company registered without them can never be
- * matched, so the third step is not optional for that role.
+ * The company's supply criteria used to be a third step here, because
+ * `POST /auth/register` was the only place the API took them. It is not any
+ * more: `PATCH /auth/me/company` exists, and a company now answers those
+ * questions in its onboarding form, after it has seen the platform — asking
+ * for a collection radius before the company has seen a single listing only
+ * produced guesses.
  *
  * An admin cannot register (RF-T1); the role picker never offers it.
  */
 
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
-import { Check, Factory, Sprout, Wheat } from "lucide-react";
+import { Check, Factory, Wheat } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { AuthShell } from "@/components/site/AuthShell";
-import { Notice } from "@/components/dash/Badges";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -31,11 +31,11 @@ import {
 import { errorMessage } from "@/lib/api";
 import type { UserRegister, UserRole } from "@/lib/api-types";
 import { roleHome, useAuth } from "@/lib/auth";
-import { useCategories, useWilayas } from "@/lib/queries";
+import { useWilayas } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
-import { auth as t, notices, site, ui } from "@/lib/texts";
+import { auth as t, site, ui } from "@/lib/texts";
 
-const PUBLIC_ROLES: UserRole[] = ["supplier", "company", "buyer"];
+const PUBLIC_ROLES: UserRole[] = ["farmer", "company"];
 
 export const Route = createFileRoute("/register")({
   // A role card on the landing page preselects the role. The key is omitted
@@ -48,10 +48,10 @@ export const Route = createFileRoute("/register")({
   component: Register,
 });
 
+/** Two roles, two cards: an icon and a title, nothing to read. */
 const roleCards = [
-  { id: "supplier" as UserRole, icon: Wheat },
+  { id: "farmer" as UserRole, icon: Wheat },
   { id: "company" as UserRole, icon: Factory },
-  { id: "buyer" as UserRole, icon: Sprout },
 ];
 
 function Register() {
@@ -59,10 +59,9 @@ function Register() {
   const { role: preselected } = Route.useSearch();
   const { register } = useAuth();
   const wilayas = useWilayas();
-  const categories = useCategories();
 
   const [role, setRole] = useState<UserRole | null>(preselected ?? null);
-  const [step, setStep] = useState<1 | 2 | 3>(preselected ? 2 : 1);
+  const [step, setStep] = useState<1 | 2>(preselected ? 2 : 1);
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -70,19 +69,13 @@ function Register() {
   const [password, setPassword] = useState("");
   const [wilaya, setWilaya] = useState("");
 
-  const [companyName, setCompanyName] = useState("");
-  const [accepted, setAccepted] = useState<string[]>([]);
-  const [minQty, setMinQty] = useState("1000");
-  const [maxDistance, setMaxDistance] = useState("150");
-  const [capacity, setCapacity] = useState("20000");
-
   const createAccount = useMutation({
     mutationFn: () => {
       const picked = wilayas.data?.find((item) => item.name === wilaya);
       const payload: UserRegister = {
         email: email.trim(),
         password,
-        role: role ?? "supplier",
+        role: role ?? "farmer",
         full_name: fullName.trim(),
         phone: phone.trim() || null,
         wilaya: wilaya || null,
@@ -90,16 +83,8 @@ function Register() {
         // and the user can set a precise position later.
         lat: picked?.lat ?? null,
         lng: picked?.lng ?? null,
-        company:
-          role === "company"
-            ? {
-                name: companyName.trim() || fullName.trim(),
-                accepted_categories: accepted,
-                min_qty_kg: Number(minQty) || 0,
-                max_distance_km: Number(maxDistance) || 0,
-                capacity_kg_month: Number(capacity) || 0,
-              }
-            : null,
+        // Only the legal name. The criteria are the onboarding form's job.
+        company: role === "company" ? { name: fullName.trim() } : null,
       };
       return register(payload);
     },
@@ -110,34 +95,11 @@ function Register() {
     onError: (error) => toast.error(errorMessage(error)),
   });
 
-  const title =
-    step === 1
-      ? t.register.stepRole.title
-      : step === 2
-        ? t.register.stepAccount.title
-        : t.register.stepCompany.title;
-  const text =
-    step === 1
-      ? t.register.stepRole.text
-      : step === 2
-        ? t.register.stepAccount.text
-        : t.register.stepCompany.text;
+  const title = step === 1 ? t.register.stepRole.title : t.register.stepAccount.title;
+  const text = step === 1 ? t.register.stepRole.text : t.register.stepAccount.text;
 
   function submitAccount(event: React.FormEvent) {
     event.preventDefault();
-    if (role === "company") {
-      setStep(3);
-      return;
-    }
-    createAccount.mutate();
-  }
-
-  function submitCompany(event: React.FormEvent) {
-    event.preventDefault();
-    if (accepted.length === 0) {
-      toast.error(t.register.needCategory);
-      return;
-    }
     createAccount.mutate();
   }
 
@@ -159,10 +121,7 @@ function Register() {
               <span className="grid size-11 place-items-center rounded-full bg-primary text-primary-foreground">
                 <card.icon className="size-5" />
               </span>
-              <span className="min-w-0">
-                <span className="block font-semibold">{siteRoleTitle(card.id)}</span>
-                <span className="block text-sm text-muted-foreground">{siteRoleText(card.id)}</span>
-              </span>
+              <span className="min-w-0 font-semibold">{siteRoleTitle(card.id)}</span>
               {role === card.id && <Check className="size-5 text-secondary" />}
             </button>
           ))}
@@ -264,103 +223,6 @@ function Register() {
               className="h-12 flex-1 rounded-full"
               disabled={createAccount.isPending}
             >
-              {createAccount.isPending
-                ? t.register.pending
-                : role === "company"
-                  ? t.register.continue
-                  : t.register.submit}
-            </Button>
-          </div>
-        </form>
-      )}
-
-      {step === 3 && (
-        <form className="space-y-4" onSubmit={submitCompany}>
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">{t.register.acceptedCategories}</legend>
-            <p className="text-xs text-muted-foreground">{t.register.acceptedCategoriesHint}</p>
-            <div className="grid gap-2 rounded-3xl border border-border p-4">
-              {(categories.data ?? []).map((category) => (
-                <label
-                  key={category.code}
-                  className="flex min-h-11 items-center gap-3 text-sm"
-                  htmlFor={`cat-${category.code}`}
-                >
-                  <Checkbox
-                    id={`cat-${category.code}`}
-                    checked={accepted.includes(category.code)}
-                    onCheckedChange={(checked) =>
-                      setAccepted((previous) =>
-                        checked
-                          ? [...previous, category.code]
-                          : previous.filter((code) => code !== category.code),
-                      )
-                    }
-                  />
-                  <span className="min-w-0 flex-1">{category.name_fr}</span>
-                  {!category.verified && (
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {notices.indicative}
-                    </span>
-                  )}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="space-y-2">
-            <Label htmlFor="min_qty">{t.register.minQty}</Label>
-            <Input
-              id="min_qty"
-              type="number"
-              min={0}
-              step={100}
-              required
-              value={minQty}
-              onChange={(event) => setMinQty(event.target.value)}
-              className="h-12 rounded-full px-5"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="max_distance">{t.register.maxDistance}</Label>
-            <Input
-              id="max_distance"
-              type="number"
-              min={0}
-              step={10}
-              required
-              value={maxDistance}
-              onChange={(event) => setMaxDistance(event.target.value)}
-              className="h-12 rounded-full px-5"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="capacity">{t.register.capacity}</Label>
-            <Input
-              id="capacity"
-              type="number"
-              min={0}
-              step={1000}
-              required
-              value={capacity}
-              onChange={(event) => setCapacity(event.target.value)}
-              className="h-12 rounded-full px-5"
-            />
-          </div>
-          <Notice tone="info">{t.register.stepCompany.text}</Notice>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-12 rounded-full"
-              onClick={() => setStep(2)}
-            >
-              {t.register.back}
-            </Button>
-            <Button
-              type="submit"
-              className="h-12 flex-1 rounded-full"
-              disabled={createAccount.isPending}
-            >
               {createAccount.isPending ? t.register.pending : t.register.submit}
             </Button>
           </div>
@@ -373,7 +235,4 @@ function Register() {
 // The role wording is the same as on the landing page's role cards.
 function siteRoleTitle(role: UserRole) {
   return site.roles.items.find((item) => item.role === role)?.title ?? role;
-}
-function siteRoleText(role: UserRole) {
-  return site.roles.items.find((item) => item.role === role)?.text ?? "";
 }

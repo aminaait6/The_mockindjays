@@ -32,7 +32,7 @@ import { keys } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
 import { admin as t, roleLabels, ui } from "@/lib/texts";
 
-const ROLES: UserRole[] = ["supplier", "company", "buyer", "admin"];
+const ROLES: UserRole[] = ["farmer", "company", "admin"];
 
 export const Route = createFileRoute("/dashboard/admin/users")({
   head: () => pageHead(t.users.title, t.users.subtitle),

@@ -71,9 +71,9 @@ def _load_categories(db: Session, category_ids: list[int]) -> dict[int, WasteCat
     if missing:
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            "Unknown waste category id(s): "
+            "Identifiant(s) de catégorie de déchet inconnu(s) : "
             + ", ".join(str(cid) for cid in missing)
-            + ". See GET /categories.",
+            + ". Voir GET /categories.",
             code=ErrorCode.UNKNOWN_CATEGORY,
         )
     return found
@@ -148,7 +148,7 @@ def _assert_listing_purchased(db: Session, listing_id: int, company_user_id) -> 
     if listing is None:
         raise ApiError(
             status.HTTP_404_NOT_FOUND,
-            f"Listing {listing_id} not found",
+            f"Annonce {listing_id} introuvable",
             code=ErrorCode.NOT_FOUND,
         )
 
@@ -162,7 +162,7 @@ def _assert_listing_purchased(db: Session, listing_id: int, company_user_id) -> 
     if accepted is None:
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            f"Listing {listing_id} has no offer accepted by this company",
+            f"L'annonce {listing_id} n'a aucune offre acceptée de cette entreprise",
             code=CODE_LISTING_NOT_PURCHASED,
         )
     return listing
@@ -246,11 +246,11 @@ def _batch_detail_out(batch: ProductionBatch, db: Session) -> BatchDetailOut:
 def _owned_batch(db: Session, batch_id: int, company: User) -> ProductionBatch:
     batch = db.get(ProductionBatch, batch_id)
     if batch is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Batch not found", code=ErrorCode.NOT_FOUND)
+        raise ApiError(status.HTTP_404_NOT_FOUND, "Lot introuvable", code=ErrorCode.NOT_FOUND)
     if batch.company_user_id != company.id:
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
-            "This batch belongs to another company",
+            "Ce lot appartient à une autre entreprise",
             code=ErrorCode.FORBIDDEN,
         )
     return batch
@@ -371,7 +371,7 @@ def create_batch(
             if attempt == 3:
                 raise ApiError(
                     status.HTTP_409_CONFLICT,
-                    "Could not allocate a batch code, please retry",
+                    "Impossible d'attribuer un code de lot, veuillez réessayer",
                     code=ErrorCode.CONFLICT,
                 ) from None
 
@@ -460,10 +460,10 @@ def set_batch_status(
     batch = _owned_batch(db, batch_id, company)
     allowed = BATCH_TRANSITIONS[batch.status]
     if payload.status not in allowed:
-        allowed_text = ", ".join(sorted(s.value for s in allowed)) or "nothing (final state)"
+        allowed_text = ", ".join(sorted(s.value for s in allowed)) or "aucun (état final)"
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            f"A batch in status '{batch.status.value}' can only move to: {allowed_text}",
+            f"Un lot au statut '{batch.status.value}' ne peut passer qu'a : {allowed_text}",
             code=CODE_INVALID_TRANSITION,
         )
 

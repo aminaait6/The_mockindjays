@@ -27,7 +27,7 @@ import { collectionStatusLabels, fields, supplier as t } from "@/lib/texts";
 
 const COLLECTION_FLOW: CollectionStatus[] = ["pending", "scheduled", "collected"];
 
-export const Route = createFileRoute("/dashboard/supplier/offers")({
+export const Route = createFileRoute("/dashboard/farmer/offers")({
   head: () => pageHead(t.offers.title, t.offers.subtitle),
   component: SupplierOffers,
 });
@@ -60,7 +60,7 @@ function SupplierOffers() {
             icon={Handshake}
             title={t.offers.empty.title}
             text={t.offers.empty.text}
-            action={{ label: t.offers.empty.cta, to: "/dashboard/supplier/listings" }}
+            action={{ label: t.offers.empty.cta, to: "/dashboard/farmer/listings" }}
           />
         }
       >

@@ -11,32 +11,72 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from app.core.enums import SELF_SERVICE_ROLES, UserRole
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from app.models.core import User
+    from app.models.core import CompanyProfile, User
+
+
+def _clean_category_codes(codes: list[str]) -> list[str]:
+    """Strip and de-duplicate category codes, keeping the order given."""
+    seen: list[str] = []
+    for code in codes:
+        cleaned = code.strip()
+        if cleaned and cleaned not in seen:
+            seen.append(cleaned)
+    return seen
 
 
 class CompanyProfileIn(BaseModel):
-    """`company` object of POST /auth/register, required when role=company (RF-E1)."""
+    """`company` object of POST /auth/register, required when role=company.
 
-    name: str = Field(min_length=2, max_length=160)
+    Only the legal name is required. The matching criteria are optional here
+    and set afterwards with PATCH /auth/me/company: asking a company for its
+    accepted categories, its radius and its minimum quantity before it has
+    seen a single listing was the longest step of the sign-up, and the
+    answers were guesses. The company signs up, looks around, then says what
+    it wants. Until it does, GET /matches answers 409 and says so.
+    """
+
+    name: str = Field(
+        min_length=2, max_length=160, description="Legal name of the company"
+    )
     accepted_categories: list[str] = Field(
-        min_length=1,
+        default_factory=list,
         description="Waste category codes from GET /categories, e.g. ['date_palm_residue']",
     )
-    min_qty_kg: float = Field(ge=0, description="Minimum quantity worth collecting, in kg")
-    max_distance_km: float = Field(gt=0, description="Collection radius, in km")
-    capacity_kg_month: float = Field(gt=0, description="Processing capacity, in kg per month")
+    min_qty_kg: float | None = Field(
+        default=None, ge=0, description="Minimum quantity worth collecting, in kg"
+    )
+    max_distance_km: float | None = Field(
+        default=None, gt=0, description="Collection radius, in km"
+    )
+    capacity_kg_month: float | None = Field(
+        default=None, gt=0, description="Processing capacity, in kg per month"
+    )
 
     @field_validator("accepted_categories")
     @classmethod
     def _strip_and_dedupe(cls, codes: list[str]) -> list[str]:
-        seen: list[str] = []
-        for code in codes:
-            cleaned = code.strip()
-            if cleaned and cleaned not in seen:
-                seen.append(cleaned)
-        if not seen:
-            raise ValueError("at least one waste category code is required")
-        return seen
+        return _clean_category_codes(codes)
+
+
+class CompanyProfileUpdate(BaseModel):
+    """PATCH /auth/me/company: the criteria, filled in after sign-up.
+
+    Every field is optional and an omitted field is left alone, so the
+    onboarding form can be answered in one go or a piece at a time.
+    """
+
+    name: str | None = Field(default=None, min_length=2, max_length=160)
+    accepted_categories: list[str] | None = Field(
+        default=None, description="Waste category codes from GET /categories"
+    )
+    min_qty_kg: float | None = Field(default=None, ge=0)
+    max_distance_km: float | None = Field(default=None, gt=0)
+    capacity_kg_month: float | None = Field(default=None, gt=0)
+
+    @field_validator("accepted_categories")
+    @classmethod
+    def _strip_and_dedupe(cls, codes: list[str] | None) -> list[str] | None:
+        return None if codes is None else _clean_category_codes(codes)
 
 
 class CompanyProfileOut(BaseModel):
@@ -47,6 +87,30 @@ class CompanyProfileOut(BaseModel):
     min_qty_kg: float | None = None
     max_distance_km: float | None = None
     capacity_kg_month: float | None = None
+    criteria_complete: bool = Field(
+        default=False,
+        description=(
+            "True once the matcher has everything it needs: at least one accepted "
+            "category, a minimum quantity and a radius. The frontend sends a company "
+            "whose criteria are incomplete to its onboarding form."
+        ),
+    )
+
+    @classmethod
+    def from_profile(cls, profile: CompanyProfile) -> CompanyProfileOut:
+        """Build the response and compute `criteria_complete` in one place."""
+        return cls(
+            name=profile.name,
+            accepted_categories=list(profile.accepted_categories or []),
+            min_qty_kg=profile.min_qty_kg,
+            max_distance_km=profile.max_distance_km,
+            capacity_kg_month=profile.capacity_kg_month,
+            criteria_complete=bool(
+                profile.accepted_categories
+                and profile.min_qty_kg is not None
+                and profile.max_distance_km is not None
+            ),
+        )
 
 
 class UserRegister(BaseModel):
@@ -69,7 +133,10 @@ class UserRegister(BaseModel):
     def _reject_admin(cls, role: UserRole) -> UserRole:
         if role not in SELF_SERVICE_ROLES:
             allowed = ", ".join(sorted(r.value for r in SELF_SERVICE_ROLES))
-            raise ValueError(f"role must be one of: {allowed} (admin accounts are created by an admin)")
+            raise ValueError(
+                f"le rôle doit être l'un de : {allowed} "
+                "(les comptes administrateur sont créés par un administrateur)"
+            )
         return role
 
 
@@ -87,7 +154,7 @@ class UserUpdate(BaseModel):
     def _full_name_not_null(cls, value: str | None) -> str:
         # Reached only when the field is sent; `null` would clear a required column.
         if value is None:
-            raise ValueError("full_name cannot be null")
+            raise ValueError("full_name ne peut pas être vidé")
         return value
 
 
@@ -126,7 +193,7 @@ class UserOut(BaseModel):
             lng=user.lng,
             is_active=user.is_active,
             created_at=user.created_at,
-            company=CompanyProfileOut.model_validate(user.company) if user.company else None,
+            company=CompanyProfileOut.from_profile(user.company) if user.company else None,
         )
 
 

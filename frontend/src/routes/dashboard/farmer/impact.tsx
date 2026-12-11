@@ -9,7 +9,7 @@ import { keys } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
 import { supplier as t } from "@/lib/texts";
 
-export const Route = createFileRoute("/dashboard/supplier/impact")({
+export const Route = createFileRoute("/dashboard/farmer/impact")({
   head: () => pageHead(t.impact.title, t.impact.subtitle),
   component: SupplierImpact,
 });

@@ -1,10 +1,16 @@
 /**
- * The one dashboard shell, shared by the four roles.
+ * The one dashboard shell, shared by the three roles.
  *
  * Sidebar on desktop, bottom navigation on mobile — farmers use phones, so the
  * primary pages of the current role are always one thumb away. The navigation
  * is derived from the signed-in role, so a screen never offers a page the API
  * would refuse.
+ *
+ * The sidebar is grouped, because one farmer account now does what two used
+ * to: six of its pages are about selling residue and three about buying
+ * fertilizer, and a flat list of nine gives no clue which is which. A company
+ * gets the mirror image. The bottom bar on a phone stays four links: the
+ * first of each group, which is the one that starts the job.
  */
 
 import { Link } from "@tanstack/react-router";
@@ -48,42 +54,94 @@ import type { UserRole } from "@/lib/api-types";
 import { cn } from "@/lib/utils";
 
 type NavItem = { to: string; label: string; icon: ComponentType<{ className?: string }> };
+/** A heading (empty for the first, unlabelled group) and its links. */
+type NavGroup = { title: string; items: NavItem[] };
 
-/** Order matters: the first four show in the mobile bottom bar. */
-const navByRole: Record<UserRole, NavItem[]> = {
-  supplier: [
-    { to: "/dashboard/supplier", label: dash.nav.supplier.home, icon: LayoutDashboard },
-    { to: "/dashboard/supplier/new", label: dash.nav.supplier.newListing, icon: PlusCircle },
-    { to: "/dashboard/supplier/listings", label: dash.nav.supplier.listings, icon: Wheat },
-    { to: "/dashboard/supplier/offers", label: dash.nav.supplier.offers, icon: Handshake },
-    { to: "/dashboard/supplier/impact", label: dash.nav.supplier.impact, icon: Leaf },
+const navByRole: Record<UserRole, NavGroup[]> = {
+  farmer: [
+    {
+      title: dash.groups.general,
+      items: [{ to: "/dashboard/farmer", label: dash.nav.farmer.home, icon: LayoutDashboard }],
+    },
+    {
+      title: dash.groups.sell,
+      items: [
+        { to: "/dashboard/farmer/new", label: dash.nav.farmer.newListing, icon: PlusCircle },
+        { to: "/dashboard/farmer/listings", label: dash.nav.farmer.listings, icon: Wheat },
+        { to: "/dashboard/farmer/offers", label: dash.nav.farmer.offers, icon: Handshake },
+      ],
+    },
+    {
+      title: dash.groups.buy,
+      items: [
+        { to: "/dashboard/farmer/advisor", label: dash.nav.farmer.advisor, icon: Sprout },
+        { to: "/dashboard/farmer/catalog", label: dash.nav.farmer.catalog, icon: Store },
+        { to: "/dashboard/farmer/orders", label: dash.nav.farmer.orders, icon: ShoppingBag },
+        { to: "/dashboard/farmer/soil", label: dash.nav.farmer.soil, icon: Beaker },
+      ],
+    },
+    {
+      title: dash.groups.general,
+      items: [{ to: "/dashboard/farmer/impact", label: dash.nav.farmer.impact, icon: Leaf }],
+    },
   ],
   company: [
-    { to: "/dashboard/company", label: dash.nav.company.home, icon: LayoutDashboard },
-    { to: "/dashboard/company/matches", label: dash.nav.company.matches, icon: Network },
-    { to: "/dashboard/company/marketplace", label: dash.nav.company.marketplace, icon: ScanSearch },
-    { to: "/dashboard/company/production", label: dash.nav.company.production, icon: Factory },
-    { to: "/dashboard/company/offers", label: dash.nav.company.offers, icon: Handshake },
-    { to: "/dashboard/company/products", label: dash.nav.company.products, icon: Package },
-    { to: "/dashboard/company/orders", label: dash.nav.company.orders, icon: ClipboardList },
-    { to: "/dashboard/company/impact", label: dash.nav.company.impact, icon: Leaf },
-  ],
-  buyer: [
-    { to: "/dashboard/buyer", label: dash.nav.buyer.home, icon: LayoutDashboard },
-    { to: "/dashboard/buyer/advisor", label: dash.nav.buyer.advisor, icon: Sprout },
-    { to: "/dashboard/buyer/catalog", label: dash.nav.buyer.catalog, icon: Store },
-    { to: "/dashboard/buyer/orders", label: dash.nav.buyer.orders, icon: ShoppingBag },
-    { to: "/dashboard/buyer/soil", label: dash.nav.buyer.soil, icon: Beaker },
+    {
+      title: dash.groups.general,
+      items: [{ to: "/dashboard/company", label: dash.nav.company.home, icon: LayoutDashboard }],
+    },
+    {
+      title: dash.groups.buyWaste,
+      items: [
+        { to: "/dashboard/company/matches", label: dash.nav.company.matches, icon: Network },
+        {
+          to: "/dashboard/company/marketplace",
+          label: dash.nav.company.marketplace,
+          icon: ScanSearch,
+        },
+        { to: "/dashboard/company/offers", label: dash.nav.company.offers, icon: Handshake },
+      ],
+    },
+    {
+      title: dash.groups.sellFertilizer,
+      items: [
+        { to: "/dashboard/company/production", label: dash.nav.company.production, icon: Factory },
+        { to: "/dashboard/company/products", label: dash.nav.company.products, icon: Package },
+        { to: "/dashboard/company/orders", label: dash.nav.company.orders, icon: ClipboardList },
+      ],
+    },
+    {
+      title: dash.groups.general,
+      items: [{ to: "/dashboard/company/impact", label: dash.nav.company.impact, icon: Leaf }],
+    },
   ],
   admin: [
-    { to: "/dashboard/admin", label: dash.nav.admin.home, icon: BarChart3 },
-    { to: "/dashboard/admin/users", label: dash.nav.admin.users, icon: Users },
-    { to: "/dashboard/admin/lab", label: dash.nav.admin.lab, icon: FlaskConical },
+    {
+      title: dash.groups.general,
+      items: [
+        { to: "/dashboard/admin", label: dash.nav.admin.home, icon: BarChart3 },
+        { to: "/dashboard/admin/users", label: dash.nav.admin.users, icon: Users },
+        { to: "/dashboard/admin/lab", label: dash.nav.admin.lab, icon: FlaskConical },
+      ],
+    },
   ],
 };
 
-export function roleNav(role: UserRole | null): NavItem[] {
+export function roleNav(role: UserRole | null): NavGroup[] {
   return role ? navByRole[role] : [];
+}
+
+/**
+ * The phone's bottom bar: the overview, then the first link of each named
+ * group — the page that starts that job — capped at four.
+ */
+function bottomNav(groups: NavGroup[]): NavItem[] {
+  const picked: NavItem[] = [];
+  for (const group of groups) {
+    const first = group.items[0];
+    if (first) picked.push(first);
+  }
+  return picked.slice(0, 4);
 }
 
 const linkClass =
@@ -147,24 +205,33 @@ export function DashLayout({
   children: ReactNode;
 }) {
   const { role } = useAuth();
-  const items = roleNav(role);
-  const bottom = items.slice(0, 4);
+  const groups = roleNav(role);
+  const bottom = bottomNav(groups);
 
   return (
     <div className="flex min-h-screen bg-background">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-5 lg:flex">
         <Logo />
-        <nav className="mt-8 flex-1 space-y-1 overflow-y-auto">
-          {items.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              activeOptions={{ exact: item.to.split("/").length <= 3 }}
-              className={linkClass}
-            >
-              <item.icon className="size-4 shrink-0" />
-              {item.label}
-            </Link>
+        <nav className="mt-8 flex-1 space-y-5 overflow-y-auto">
+          {groups.map((group, index) => (
+            <div key={group.title || `group-${index}`} className="space-y-1">
+              {group.title && (
+                <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {group.title}
+                </p>
+              )}
+              {group.items.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  activeOptions={{ exact: item.to.split("/").length <= 3 }}
+                  className={linkClass}
+                >
+                  <item.icon className="size-4 shrink-0" />
+                  {item.label}
+                </Link>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="mt-4 border-t border-sidebar-border pt-3">

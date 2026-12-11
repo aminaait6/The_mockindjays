@@ -41,10 +41,10 @@ CODE_TRANSACTION_NOT_COMPLETED = "TRANSACTION_NOT_COMPLETED"
 #: Business rule 13.12: a wilaya is published only above this many contributors.
 MIN_CONTRIBUTORS_PER_WILAYA = 3
 
-NOTE_NO_DATA = "No completed transaction recorded for this period yet."
+NOTE_NO_DATA = "Aucune transaction terminée enregistrée pour cette période."
 NOTE_ANONYMISED = (
-    f"Wilayas with fewer than {MIN_CONTRIBUTORS_PER_WILAYA} contributors are not shown, so that "
-    "no individual farmer can be identified."
+    f"Les wilayas de moins de {MIN_CONTRIBUTORS_PER_WILAYA} contributeurs ne sont pas "
+    "affichees, afin qu'aucun agriculteur ne puisse etre identifie."
 )
 
 
@@ -143,7 +143,7 @@ def _report_out(record: ImpactRecord, db: Session) -> ImpactReportOut:
 def my_impact(
     from_date: dt.date | None = Query(default=None, alias="from"),
     to_date: dt.date | None = Query(default=None, alias="to"),
-    current_user: User = Depends(require_role(UserRole.supplier, UserRole.company)),
+    current_user: User = Depends(require_role(UserRole.farmer, UserRole.company)),
     db: Session = Depends(get_db),
 ) -> ImpactSummaryOut:
     """Cumulative indicators of the calling actor (RF-I2)."""
@@ -153,7 +153,7 @@ def my_impact(
         func.coalesce(func.sum(ImpactRecord.waste_diverted_kg), 0.0),
         func.coalesce(func.sum(ImpactRecord.transport_co2e_kg), 0.0),
     )
-    if current_user.role is UserRole.supplier:
+    if current_user.role is UserRole.farmer:
         stmt = stmt.where(ImpactRecord.supplier_user_id == current_user.id)
     else:
         stmt = stmt.where(ImpactRecord.company_user_id == current_user.id)
@@ -252,8 +252,8 @@ def offer_impact(
     if record is None:
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            f"No impact report for offer {offer_id}: a report exists once the collection is "
-            "'collected' and the waste is used in a batch (business rule 13.11).",
+            f"Aucun rapport d'impact pour l'offre {offer_id} : un rapport existe une fois la "
+            "collecte 'collectee' et la matiere utilisee dans un lot (regle metier 13.11).",
             code=CODE_TRANSACTION_NOT_COMPLETED,
         )
 
@@ -261,7 +261,7 @@ def offer_impact(
     if not (concerned or current_user.role is UserRole.admin):
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
-            "This impact report belongs to another transaction's actors",
+            "Ce rapport d'impact concerne les acteurs d'une autre transaction",
             code=ErrorCode.FORBIDDEN,
         )
     return _report_out(record, db)

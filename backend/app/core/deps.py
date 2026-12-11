@@ -24,7 +24,7 @@ def _credentials_error() -> ApiError:
     """401 in the SRS error shape, with the WWW-Authenticate header."""
     return ApiError(
         status.HTTP_401_UNAUTHORIZED,
-        "Not logged in, or token invalid or expired",
+        "Vous n'êtes pas connecté, ou votre session a expiré",
         code=ErrorCode.TOKEN_INVALID,
         headers={"WWW-Authenticate": "Bearer"},
     )
@@ -58,7 +58,7 @@ def get_current_user(
     if not user.is_active:
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
-            "This account is suspended",
+            "Ce compte est suspendu",
             code=ErrorCode.ACCOUNT_SUSPENDED,
         )
     return user
@@ -68,7 +68,7 @@ def require_role(*roles: UserRole | str):
     """Dependency factory: allow only users whose role is in `roles` (RF-T2).
 
     Usage:
-        @router.get("/waste/mine", dependencies=[Depends(require_role(UserRole.supplier))])
+        @router.get("/waste/mine", dependencies=[Depends(require_role(UserRole.farmer))])
     """
     allowed = {r.value if isinstance(r, UserRole) else str(r) for r in roles}
 
@@ -76,7 +76,7 @@ def require_role(*roles: UserRole | str):
         if str(current_user.role.value) not in allowed:
             raise ApiError(
                 status.HTTP_403_FORBIDDEN,
-                f"Reserved for role(s): {', '.join(sorted(allowed))}",
+                f"Réservé au(x) rôle(s) : {', '.join(sorted(allowed))}",
                 code=ErrorCode.ROLE_NOT_ALLOWED,
             )
         return current_user
@@ -95,7 +95,7 @@ def require_company_profile(
     if current_user.company is None:
         raise ApiError(
             status.HTTP_404_NOT_FOUND,
-            "No company profile for this account",
+            "Aucun profil d'entreprise pour ce compte",
             code=ErrorCode.COMPANY_PROFILE_MISSING,
         )
     return current_user.company

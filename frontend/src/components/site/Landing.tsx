@@ -52,8 +52,10 @@ function destination(role: UserRole | null, showcase: Showcase): string {
   if (role === "company") {
     return showcase === "waste" ? "/dashboard/company/marketplace" : "/dashboard/company/products";
   }
-  if (role === "buyer" && showcase === "fertilizers") return "/dashboard/buyer/catalog";
-  if (role === "supplier" && showcase === "waste") return "/dashboard/supplier/listings";
+  if (role === "farmer") {
+    // One farmer account does both sides, so the showcase picks the page.
+    return showcase === "fertilizers" ? "/dashboard/farmer/catalog" : "/dashboard/farmer/listings";
+  }
   return roleHome[role];
 }
 

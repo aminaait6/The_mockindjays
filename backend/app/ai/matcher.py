@@ -30,7 +30,7 @@ WEIGHTS: dict[str, float] = {
 #: Transport cost parameter, in DZD per tonne and per km. An editable
 #: parameter, not sourced data (SRS 8): shown with every estimate.
 TRANSPORT_COST_DZD_PER_T_KM = 25.0
-TRANSPORT_COST_SOURCE = "editable parameter, to be confirmed with a local carrier"
+TRANSPORT_COST_SOURCE = "paramètre modifiable, à confirmer auprès d'un transporteur local"
 
 #: Distance used for the decay when the company set no maximum.
 DEFAULT_DISTANCE_HORIZON_KM = 200.0
@@ -44,9 +44,9 @@ MIN_LISTINGS_FOR_ALERT = 2
 
 EARTH_RADIUS_KM = 6371.0
 
-FLAG_POSITION_UNKNOWN = "position unknown: distance not verified"
-FLAG_NEEDS_VERIFICATION = "photo classification to verify"
-FLAG_CONTAMINATION = "visible contamination reported"
+FLAG_POSITION_UNKNOWN = "position inconnue : distance non vérifiée"
+FLAG_NEEDS_VERIFICATION = "classification photo à vérifier"
+FLAG_CONTAMINATION = "contamination visible signalée"
 
 
 def haversine_km(
@@ -169,18 +169,20 @@ def timing_score(available_from: dt.date | None, today: dt.date | None = None) -
 def explain(match_breakdown: dict[str, float], distance_km: float | None, criteria: CompanyCriteria,
             available_from: dt.date | None) -> str:
     """Template explanation, built only from the computed components."""
-    parts = ["Accepted category"]
+    parts = ["Catégorie acceptée"]
     if distance_km is None or math.isinf(distance_km):
-        parts.append("distance not verified (position unknown)")
+        parts.append("distance non vérifiée (position inconnue)")
     else:
         horizon = criteria.max_distance_km or DEFAULT_DISTANCE_HORIZON_KM
-        parts.append("close to your site" if distance_km <= horizon / 3 else "within your radius")
+        parts.append(
+            "proche de votre site" if distance_km <= horizon / 3 else "dans votre rayon"
+        )
     if criteria.min_qty_kg:
-        parts.append("quantity above your minimum")
+        parts.append("quantité supérieure à votre minimum")
     if match_breakdown.get("timing", 1.0) >= 1.0:
-        parts.append("available now")
+        parts.append("disponible dès maintenant")
     elif available_from is not None:
-        parts.append(f"available from {available_from.isoformat()}")
+        parts.append(f"disponible à partir du {available_from.isoformat()}")
     return ", ".join(parts).capitalize() + "."
 
 

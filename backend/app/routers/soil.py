@@ -49,7 +49,7 @@ def _soil_out(profile: SoilProfile, db: Session) -> SoilOut:
 @router.put("/soil", response_model=SoilOut)
 def put_soil(
     payload: SoilIn,
-    buyer: User = Depends(require_role(UserRole.buyer)),
+    buyer: User = Depends(require_role(UserRole.farmer)),
     db: Session = Depends(get_db),
 ) -> SoilOut:
     """Save the buyer's soil values (RF-A1). Unknown values stay empty."""
@@ -75,7 +75,7 @@ def put_soil(
 
 @router.get("/soil", response_model=SoilOut)
 def get_soil(
-    buyer: User = Depends(require_role(UserRole.buyer)),
+    buyer: User = Depends(require_role(UserRole.farmer)),
     db: Session = Depends(get_db),
 ) -> SoilOut:
     """The buyer's saved soil profile, or 404 when none was entered."""
@@ -84,7 +84,7 @@ def get_soil(
     ).scalar_one_or_none()
     if profile is None:
         raise ApiError(
-            status.HTTP_404_NOT_FOUND, "No soil profile saved yet", code=ErrorCode.NOT_FOUND
+            status.HTTP_404_NOT_FOUND, "Aucun profil de sol enregistré pour le moment", code=ErrorCode.NOT_FOUND
         )
     return _soil_out(profile, db)
 
@@ -92,7 +92,7 @@ def get_soil(
 @router.post("/ai/advise-fertilizer", response_model=list[AdviceOut])
 def advise_fertilizer(
     payload: AdviseIn,
-    buyer: User = Depends(require_role(UserRole.buyer)),
+    buyer: User = Depends(require_role(UserRole.farmer)),
     db: Session = Depends(get_db),
 ) -> list[AdviceOut]:
     """Rank the catalog for one crop and soil, with reasons for and against.

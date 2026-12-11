@@ -256,9 +256,9 @@ def test_missing_targets_say_so_without_inventing_a_range() -> None:
 
 def test_assumptions_are_always_visible() -> None:
     result = planner.plan_mix([planner.MixInput(ref=PALM, quantity_kg=100)], COMPOSTING)
-    assert any("harmonic mean" in a for a in result.assumptions)
-    assert any("laboratory analysis" in a for a in result.assumptions)
-    assert any("Unverified reference data" in a for a in result.assumptions)
+    assert any("moyenne harmonique" in a for a in result.assumptions)
+    assert any("analyse de laboratoire" in a for a in result.assumptions)
+    assert any("Données de référence non vérifiées" in a for a in result.assumptions)
 
 
 # --------------------------------------------------------------------------- #
@@ -287,7 +287,7 @@ def test_ca6_plan_shows_cn_moisture_and_alerts(
     assert planner.W_MOISTURE_OUT_OF_RANGE in body["warnings"]
     assert planner.W_UNVERIFIED_REFERENCE in body["warnings"]
     assert body["suggestions"]
-    assert body["disclaimer"] == "Indicative. Laboratory validation required."
+    assert body["disclaimer"] == "Indicatif. Validation en laboratoire requise."
     assert body["targets"]["cn_min"] == 25.0
     assert body["targets"]["verified"] is False
     assert body["blocked"] is False
@@ -313,7 +313,7 @@ def test_plan_blocks_on_visible_contamination(
     body = response.json()
     assert body["blocked"] is True
     assert body["cn"] is None
-    assert "Human verification required" in body["warnings"][0]
+    assert "Vérification humaine requise" in body["warnings"][0]
 
 
 def test_plan_rejects_unknown_category_and_other_roles(
@@ -626,7 +626,7 @@ def test_product_needs_a_completed_batch(
     response = _publish_product(client, company_headers, batch_id)
     assert response.status_code == 409
     assert response.json()["code"] == "BATCH_NOT_COMPLETED"
-    assert "completed" in response.json()["detail"]
+    assert "terminé" in response.json()["detail"]
 
 
 def test_product_upload_rejects_non_pdf_and_oversized_files(
@@ -781,11 +781,11 @@ def test_admin_verifies_the_lab_report(
 
 
 def _make_admin(client: TestClient, db_session: Session) -> dict[str, str]:
-    """Register a buyer, then promote it: admin is never self-service (RF-T1)."""
+    """Register a farmer, then promote it: admin is never self-service (RF-T1)."""
     account = {
         "email": "admin@ghalla.dz",
         "password": "motdepasse123",
-        "role": "buyer",
+        "role": "farmer",
         "full_name": "Admin GHALLA",
     }
     client.post("/api/v1/auth/register", json=account)
@@ -927,14 +927,14 @@ def test_score_gives_reasons_both_ways_and_never_a_dose() -> None:
         advisor.SoilValues(ph=7.8, ec_ds_m=1.2, organic_matter_pct=1.1, from_lab_test=True),
     )
     assert advice.reasons_for  # organic matter on a poor soil
-    assert any("nitrogen" in reason.lower() for reason in advice.reasons_against)
+    assert any("azote" in reason.lower() for reason in advice.reasons_against)
     assert advisor.FLAG_LAB_NOT_VERIFIED in advice.flags
     assert advisor.FLAG_CROP_REFERENCE_UNVERIFIED in advice.flags
     assert 0.0 <= advice.score <= 1.0
 
     text = advisor.template_explanation(advice)
-    assert "No application dose" in text
-    assert "safe" not in text.lower() and "validated" not in text.lower()
+    assert "Aucune dose d'application" in text
+    assert "sûr" not in text.lower() and "validé" not in text.lower()
 
 
 def test_unknown_soil_is_flagged_not_guessed() -> None:
@@ -1137,14 +1137,14 @@ def test_ca8_recommendation_ranks_with_reasons_and_never_puts_unverified_first(
     assert second["product_id"] == strong["id"]
     assert second["score"] > first["score"]  # scores were not rewritten
 
-    assert "laboratory report not verified" in second["flags"]
-    assert any("nitrogen" in reason.lower() for reason in first["reasons_against"])
+    assert advisor.FLAG_LAB_NOT_VERIFIED in second["flags"]
+    assert any("azote" in reason.lower() for reason in first["reasons_against"])
     assert first["reasons_for"]
     assert first["role"] == "amendment"
-    assert "crop reference data not verified: indicative" in first["flags"]
+    assert advisor.FLAG_CROP_REFERENCE_UNVERIFIED in first["flags"]
     for item in advice:
-        assert "No application dose" in item["explanation"]
-        assert "suggestion to verify" in item["disclaimer"].lower()
+        assert "Aucune dose d'application" in item["explanation"]
+        assert "suggestion à vérifier" in item["disclaimer"].lower()
 
 
 def test_advise_uses_the_saved_soil_when_none_is_sent(
@@ -1160,7 +1160,7 @@ def test_advise_uses_the_saved_soil_when_none_is_sent(
     without_profile = client.post(
         "/api/v1/ai/advise-fertilizer", json={"crop_code": "olive"}, headers=buyer_headers
     ).json()
-    assert "soil values unknown: recommendation less precise" in without_profile[0]["flags"]
+    assert advisor.FLAG_SOIL_UNKNOWN in without_profile[0]["flags"]
 
     client.put(
         "/api/v1/soil",
@@ -1238,7 +1238,7 @@ def test_ca9_order_above_stock_is_refused_with_a_clear_message(
     assert response.status_code == 409
     body = response.json()
     assert body["code"] == "INSUFFICIENT_STOCK"
-    assert "8000 kg are available" in body["detail"]
+    assert "8000 kg sont disponibles" in body["detail"]
     assert "9000 kg" in body["detail"]
 
 
@@ -1470,7 +1470,7 @@ def test_ca12_impact_report_without_verified_composition() -> None:
     assert result.waste_diverted_kg == 4000.0
     assert result.disposal_method_declared == "burned"
     assert result.transport_co2e_kg == 61.12
-    assert result.factor_source == "to be provided"
+    assert result.factor_source == "à fournir"
     assert result.substitution is None
     assert impact_engine.NOTE_NO_SUBSTITUTION in result.notes
     assert impact_engine.NOTE_INDICATIVE in result.notes
@@ -1497,12 +1497,12 @@ def test_impact_substitution_only_with_a_verified_composition() -> None:
         "p_kg": 12.0,
         "k_kg": None,
         "basis": (
-            "Nutrient content of 2000 kg of product attributed to this lot, from the verified "
-            "laboratory analysis. Not an application dose."
+            "Nutriments contenus dans 2000 kg de produit attribués à ce lot, d'après "
+            "l'analyse de laboratoire vérifiée. Ce n'est pas une dose d'application."
         ),
     }
     assert impact_engine.NOTE_NO_SUBSTITUTION not in result.notes
-    assert any("no transformation yield factor" in a for a in result.assumptions)
+    assert any("aucun facteur de rendement" in a for a in result.assumptions)
 
     # Verified, but nothing published yet -> still no claim.
     no_mass = impact_engine.compute_impact(
@@ -1643,8 +1643,8 @@ def test_ca12_impact_report_end_to_end(
     assert body["fertilizer_substitution"] is None
 
     lines = (body.get("assumptions") or []) + (body.get("notes") or [])
-    assert any("declared by the farmer" in line for line in lines)
-    assert any("Indicative" in line for line in lines)
+    assert any("déclaré par l'agriculteur" in line for line in lines)
+    assert any("Estimations indicatives" in line for line in lines)
 
 
 def test_impact_report_is_served_to_its_actors(
@@ -1668,11 +1668,12 @@ def test_impact_report_is_served_to_its_actors(
     assert body["transport"] == {
         "distance_km": 38.2,
         "co2e_kg": 61.12,
+        # Echoed from the seeded factor row, not the NO_SOURCE placeholder.
         "factor_source": "to be provided",
     }
     assert body["fertilizer_substitution"] is None
-    assert any("composition not verified" in note for note in body["notes"])
-    assert any("does not verify it" in note for note in body["notes"])
+    assert any("composition non vérifiée" in note for note in body["notes"])
+    assert any("ne le vérifie pas" in note for note in body["notes"])
 
     stranger = client.get("/api/v1/impact/offers/31", headers=auth_headers(COMPANY_B))
     assert stranger.status_code == 403
@@ -1690,7 +1691,7 @@ def test_impact_me_sums_the_actor_own_records(
     empty = client.get("/api/v1/impact/me", headers=company_headers).json()
     assert empty["transactions"] == 0
     assert empty["waste_valorised_kg"] == 0.0
-    assert any("No completed transaction" in note for note in empty["notes"])
+    assert any("Aucune transaction terminée" in note for note in empty["notes"])
 
     _store_impact(db_session, 41, company_user_id=company.id, quantity_kg=1000)
     _store_impact(
@@ -1705,8 +1706,11 @@ def test_impact_me_sums_the_actor_own_records(
     assert summary["waste_diverted_kg"] == 1000.0
     assert summary["transport_co2e_kg"] > 0
 
-    # A buyer has no impact page.
-    assert client.get("/api/v1/impact/me", headers=auth_headers(BUYER)).status_code == 403
+    # A farmer sees its own impact as a supplier of waste: with no record of
+    # its own, the page answers with zeros and says why, not with a 403.
+    farmer = client.get("/api/v1/impact/me", headers=auth_headers(BUYER)).json()
+    assert farmer["transactions"] == 0
+    assert any("Aucune transaction terminée" in note for note in farmer["notes"])
 
 
 def test_national_dashboard_hides_wilayas_under_three_contributors(
@@ -1736,7 +1740,7 @@ def test_national_dashboard_hides_wilayas_under_three_contributors(
     assert body["items"][0]["contributors"] == 3
     assert body["items"][0]["waste_valorised_kg"] == 3000.0
     assert body["hidden_wilayas"] == 1
-    assert any("fewer than 3 contributors" in note for note in body["notes"])
+    assert any("moins de 3 contributeurs" in note for note in body["notes"])
     assert "Tizi Ouzou" not in response.text
 
 
@@ -1753,7 +1757,7 @@ def test_national_dashboard_date_filters(
     tomorrow = today + dt.timedelta(days=1)
     outside = client.get(f"/api/v1/impact/national?from={tomorrow.isoformat()}").json()
     assert outside["items"] == []
-    assert any("No completed transaction" in note for note in outside["notes"])
+    assert any("Aucune transaction terminée" in note for note in outside["notes"])
 
 
 # --------------------------------------------------------------------------- #
@@ -1765,10 +1769,10 @@ def test_market_seed_rows_are_unverified_and_sourced_as_pending() -> None:
 
     for _code, _value, _unit, source, verified in seed_market.EMISSION_FACTORS:
         assert verified is False
-        assert "to be provided" in source
+        assert seed_market._TO_SOURCE in source
     for row in seed_market.PROCESS_TARGETS:
         assert row[-1] is False
-        assert "to be provided" in row[-2]
+        assert seed_market._TO_SOURCE in row[-2]
 
     # The seeded factor is the one the impact engine looks up.
     codes = {code for code, *_ in seed_market.EMISSION_FACTORS}

@@ -48,7 +48,7 @@ import {
 
 const STATUSES: ListingStatus[] = ["open", "reserved", "collected", "closed"];
 
-export const Route = createFileRoute("/dashboard/supplier/listings")({
+export const Route = createFileRoute("/dashboard/farmer/listings")({
   head: () => pageHead(t.listings.title, t.listings.subtitle),
   component: MyListings,
 });
@@ -104,7 +104,7 @@ function MyListings() {
             icon={Package}
             title={t.listings.empty.title}
             text={t.listings.empty.text}
-            action={{ label: t.listings.empty.cta, to: "/dashboard/supplier/new" }}
+            action={{ label: t.listings.empty.cta, to: "/dashboard/farmer/new" }}
           />
         }
       >

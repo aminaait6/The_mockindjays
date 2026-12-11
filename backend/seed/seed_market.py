@@ -22,7 +22,7 @@ from app.db.base import init_db
 from app.db.session import SessionLocal
 from app.models.market import EmissionFactor, ProcessTarget
 
-_TO_SOURCE = "to be provided"
+_TO_SOURCE = "à sourcer"
 
 # (code, value, unit, source, verified)
 #

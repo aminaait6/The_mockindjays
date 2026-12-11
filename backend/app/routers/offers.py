@@ -148,7 +148,7 @@ def offer_out(db: Session, offer: PurchaseOffer) -> OfferOut:
 def _offer_or_404(db: Session, offer_id: int) -> PurchaseOffer:
     offer = db.get(PurchaseOffer, offer_id)
     if offer is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Offer not found", code=ErrorCode.NOT_FOUND)
+        raise ApiError(status.HTTP_404_NOT_FOUND, "Offre introuvable", code=ErrorCode.NOT_FOUND)
     return offer
 
 
@@ -156,7 +156,7 @@ def _require_listing_owner(offer: PurchaseOffer, user: User) -> None:
     if offer.listing is None or offer.listing.supplier_user_id != user.id:
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
-            "Only the farmer who published the listing can answer this offer",
+            "Seul l'agriculteur qui a publié l'annonce peut répondre à cette offre",
             code=ErrorCode.FORBIDDEN,
         )
 
@@ -165,7 +165,7 @@ def _require_author(offer: PurchaseOffer, user: User) -> None:
     if offer.company_user_id != user.id:
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
-            "This offer was sent by another company",
+            "Cette offre a été envoyée par une autre entreprise",
             code=ErrorCode.FORBIDDEN,
         )
 
@@ -306,23 +306,23 @@ def create_offer(
     if company.role is not UserRole.company:
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
-            "Only a company can send a purchase offer",
+            "Seule une entreprise peut envoyer une offre d'achat",
             code=ErrorCode.ROLE_NOT_ALLOWED,
         )
 
     listing = db.get(WasteListing, payload.listing_id)
     if listing is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Listing not found", code=ErrorCode.NOT_FOUND)
+        raise ApiError(status.HTTP_404_NOT_FOUND, "Annonce introuvable", code=ErrorCode.NOT_FOUND)
     if listing.status is not ListingStatus.open:
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            f"This listing is '{listing.status.value}' and no longer accepts offers",
+            f"Cette annonce est '{listing.status.value}' et n'accepte plus d'offres",
             code=CODE_LISTING_NOT_OPEN,
         )
     if listing.supplier_user_id == company.id:
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            "You cannot make an offer on your own listing",
+            "Vous ne pouvez pas faire une offre sur votre propre annonce",
             code=ErrorCode.CONFLICT,
         )
 
@@ -336,8 +336,8 @@ def create_offer(
     if active is not None:
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            f"You already have an active offer on this listing (offer {active}). "
-            "Withdraw it before sending another.",
+            f"Vous avez déjà une offre active sur cette annonce (offre {active}). "
+            "Retirez-la avant d'en envoyer une autre.",
             code=CODE_OFFER_ALREADY_SENT,
         )
 
@@ -371,14 +371,14 @@ def my_offers(
     stmt = select(PurchaseOffer)
     if current_user.role is UserRole.company:
         stmt = stmt.where(PurchaseOffer.company_user_id == current_user.id)
-    elif current_user.role is UserRole.supplier:
+    elif current_user.role is UserRole.farmer:
         stmt = stmt.join(WasteListing, WasteListing.id == PurchaseOffer.listing_id).where(
             WasteListing.supplier_user_id == current_user.id
         )
     elif current_user.role is not UserRole.admin:
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
-            "Only a farmer, a company or an admin has offers",
+            "Seuls un agriculteur, une entreprise ou un administrateur ont des offres",
             code=ErrorCode.ROLE_NOT_ALLOWED,
         )
     if offer_status is not None:
@@ -413,7 +413,7 @@ def accept_offer(
     if offer.status is not OfferStatus.pending:
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            f"This offer is '{offer.status.value}' and can no longer be accepted",
+            f"Cette offre est '{offer.status.value}' et ne peut plus être acceptée",
             code=CODE_INVALID_OFFER_TRANSITION,
         )
 
@@ -426,7 +426,7 @@ def accept_offer(
         db.rollback()
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            "This listing is no longer open: another offer was accepted first",
+            "Cette annonce n'est plus ouverte : une autre offre a été acceptée avant",
             code=CODE_LISTING_NOT_OPEN,
         )
 
@@ -458,7 +458,7 @@ def reject_offer(
     if offer.status is not OfferStatus.pending:
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            f"This offer is '{offer.status.value}' and can no longer be refused",
+            f"Cette offre est '{offer.status.value}' et ne peut plus être refusée",
             code=CODE_INVALID_OFFER_TRANSITION,
         )
     offer.status = OfferStatus.rejected
@@ -479,7 +479,7 @@ def withdraw_offer(
     if offer.status is not OfferStatus.pending:
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            f"This offer is '{offer.status.value}' and can no longer be withdrawn",
+            f"Cette offre est '{offer.status.value}' et ne peut plus être retirée",
             code=CODE_INVALID_OFFER_TRANSITION,
         )
     offer.status = OfferStatus.withdrawn
@@ -508,13 +508,13 @@ def update_collection(
     if not (is_actor or current_user.role is UserRole.admin):
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
-            "Only the farmer and the company concerned follow this collection",
+            "Seuls l'agriculteur et l'entreprise concernés suivent cette collecte",
             code=ErrorCode.FORBIDDEN,
         )
     if offer.status is not OfferStatus.accepted:
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            "A collection only exists for an accepted offer",
+            "Une collecte n'existe que pour une offre acceptée",
             code=CODE_OFFER_NOT_ACCEPTED,
         )
 
@@ -522,11 +522,11 @@ def update_collection(
     if target is not offer.collection_status:
         allowed = COLLECTION_TRANSITIONS[offer.collection_status]
         if target not in allowed:
-            allowed_text = ", ".join(sorted(item.value for item in allowed)) or "nothing"
+            allowed_text = ", ".join(sorted(item.value for item in allowed)) or "aucun"
             raise ApiError(
                 status.HTTP_409_CONFLICT,
-                f"A collection cannot go from '{offer.collection_status.value}' to "
-                f"'{target.value}'. Allowed: {allowed_text}.",
+                f"Une collecte ne peut pas passer de '{offer.collection_status.value}' a "
+                f"'{target.value}'. Autorise : {allowed_text}.",
                 code=CODE_INVALID_COLLECTION_TRANSITION,
             )
         offer.collection_status = target

@@ -116,17 +116,17 @@ async def publish_product(
     """
     batch = db.get(ProductionBatch, batch_id)
     if batch is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Batch not found", code=ErrorCode.NOT_FOUND)
+        raise ApiError(status.HTTP_404_NOT_FOUND, "Lot introuvable", code=ErrorCode.NOT_FOUND)
     if batch.company_user_id != company.id:
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
-            "This batch belongs to another company",
+            "Ce lot appartient à une autre entreprise",
             code=ErrorCode.FORBIDDEN,
         )
     if batch.status is not BatchStatus.completed:
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            f"A product can only be published from a completed batch; this one is "
+            "Un produit ne peut être publié que depuis un lot terminé ; celui-ci est "
             f"'{batch.status.value}'",
             code=CODE_BATCH_NOT_COMPLETED,
         )
@@ -140,12 +140,12 @@ async def publish_product(
         if str(exc) == "too_large":
             raise ApiError(
                 status.HTTP_413_CONTENT_TOO_LARGE,
-                f"The laboratory report must not exceed {storage.MAX_PDF_BYTES // (1024 * 1024)} MB",
+                f"Le PV de laboratoire ne doit pas dépasser {storage.MAX_PDF_BYTES // (1024 * 1024)} Mo",
                 code=ErrorCode.FILE_TOO_LARGE,
             ) from None
         raise ApiError(
             status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            "The laboratory report must be a PDF file",
+            "Le PV de laboratoire doit être un fichier PDF",
             code=ErrorCode.UNSUPPORTED_MEDIA_TYPE,
         ) from None
 
@@ -160,7 +160,7 @@ async def publish_product(
     except storage.StorageError as exc:
         raise ApiError(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
-            f"Could not store the laboratory report: {exc}",
+            f"Impossible d'enregistrer le PV de laboratoire : {exc}",
             code=ErrorCode.SERVER_ERROR,
         ) from exc
 
@@ -199,7 +199,7 @@ def list_products(
     wilaya: str | None = Query(default=None, description="Producing company's wilaya"),
     crop: str | None = Query(default=None, description="Crop code from GET /crops"),
     max_price: float | None = Query(default=None, gt=0, description="Maximum DZD per kg"),
-    current_user: User = Depends(require_role(UserRole.buyer, UserRole.company, UserRole.admin)),
+    current_user: User = Depends(require_role(UserRole.farmer, UserRole.company, UserRole.admin)),
     db: Session = Depends(get_db),
 ) -> Page:
     """Browse the catalog (RF-A2), most recent first.
@@ -238,7 +238,7 @@ def get_product(
     """Product sheet: composition, laboratory status, passport link (RF-A5)."""
     product = db.get(FertilizerProduct, product_id)
     if product is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Product not found", code=ErrorCode.NOT_FOUND)
+        raise ApiError(status.HTTP_404_NOT_FOUND, "Produit introuvable", code=ErrorCode.NOT_FOUND)
     return product_out(product)
 
 
@@ -252,11 +252,11 @@ def update_product(
     """The owning company updates price and stock (RF-E9)."""
     product = db.get(FertilizerProduct, product_id)
     if product is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Product not found", code=ErrorCode.NOT_FOUND)
+        raise ApiError(status.HTTP_404_NOT_FOUND, "Produit introuvable", code=ErrorCode.NOT_FOUND)
     if product.company_user_id != company.id:
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
-            "This product belongs to another company",
+            "Ce produit appartient à une autre entreprise",
             code=ErrorCode.FORBIDDEN,
         )
 
@@ -288,7 +288,7 @@ def verify_lab_report(
     """
     product = db.get(FertilizerProduct, product_id)
     if product is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Product not found", code=ErrorCode.NOT_FOUND)
+        raise ApiError(status.HTTP_404_NOT_FOUND, "Produit introuvable", code=ErrorCode.NOT_FOUND)
 
     product.lab_verified = payload.verified
     product.lab_verified_at = dt.datetime.now(dt.timezone.utc) if payload.verified else None

@@ -114,15 +114,15 @@ def _criteria(db: Session, company: User) -> matcher.CompanyCriteria:
     if profile is None:
         raise ApiError(
             status.HTTP_404_NOT_FOUND,
-            "No company profile: set accepted_categories, min_qty_kg and max_distance_km "
-            "with PATCH /auth/me",
+            "Aucun profil d'entreprise : renseignez accepted_categories, min_qty_kg et "
+            "max_distance_km avec PATCH /auth/me/company",
             code=ErrorCode.COMPANY_PROFILE_MISSING,
         )
     categories = tuple(profile.accepted_categories or ())
     if not categories:
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            "Your profile accepts no waste category: nothing can be matched",
+            "Votre profil n'accepte aucune catégorie de déchet : aucune correspondance possible",
             code=CODE_PROFILE_INCOMPLETE,
         )
     return matcher.CompanyCriteria(

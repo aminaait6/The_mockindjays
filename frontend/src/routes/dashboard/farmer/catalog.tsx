@@ -39,7 +39,7 @@ import { buyer as t, fields, productClassLabels, ui } from "@/lib/texts";
 const CLASSES: ProductClass[] = ["compost", "amendment", "fertilizer"];
 const MAX_COMPARE = 3;
 
-export const Route = createFileRoute("/dashboard/buyer/catalog")({
+export const Route = createFileRoute("/dashboard/farmer/catalog")({
   head: () => pageHead(t.catalog.title, t.catalog.subtitle),
   component: Catalog,
 });
@@ -302,7 +302,7 @@ function ProductCard({
         />
         <Button variant="outline" className="min-h-11 rounded-full" asChild>
           <Link
-            to="/dashboard/buyer/products/$productId"
+            to="/dashboard/farmer/products/$productId"
             params={{ productId: String(product.id) }}
           >
             {t.advisor.details}

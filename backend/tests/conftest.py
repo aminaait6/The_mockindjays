@@ -20,10 +20,16 @@ from app.main import app
 from app.models.core import Crop, WasteCategory, Wilaya
 
 #: A valid registration body for each self-service role (SRS 10.2).
+#:
+#: SUPPLIER and BUYER are both `farmer` accounts: since the supplier and buyer
+#: roles merged into one, the two names say what each farm does in a test —
+#: one sells its residue, the other buys the fertilizer — not what role it
+#: holds. Keeping them apart is what lets a test check that one farmer cannot
+#: touch another farmer's listing.
 SUPPLIER = {
     "email": "Farid.Supplier@Example.dz",
     "password": "motdepasse123",
-    "role": "supplier",
+    "role": "farmer",
     "full_name": "Farid Benali",
     "phone": "+213661000000",
     "wilaya": "Biskra",
@@ -34,7 +40,7 @@ SUPPLIER = {
 BUYER = {
     "email": "amina.buyer@example.dz",
     "password": "motdepasse123",
-    "role": "buyer",
+    "role": "farmer",
     "full_name": "Amina Haddad",
     "wilaya": "Tizi Ouzou",
 }

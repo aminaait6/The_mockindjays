@@ -44,7 +44,7 @@ import {
 const STAGES: CropStage[] = ["planting", "vegetative", "flowering", "fruiting", "post_harvest"];
 const IRRIGATIONS: Irrigation[] = ["drip", "sprinkler", "flood", "rainfed"];
 
-export const Route = createFileRoute("/dashboard/buyer/advisor")({
+export const Route = createFileRoute("/dashboard/farmer/advisor")({
   head: () => pageHead(t.advisor.title, t.advisor.subtitle),
   component: Advisor,
 });
@@ -161,7 +161,7 @@ function Advisor() {
               {soilMissing ? (
                 <Notice tone="warning">
                   {t.advisor.soilMissing}{" "}
-                  <Link to="/dashboard/buyer/soil" className="underline">
+                  <Link to="/dashboard/farmer/soil" className="underline">
                     {t.advisor.soilLink}
                   </Link>
                 </Notice>
@@ -191,7 +191,7 @@ function Advisor() {
               icon={Sparkles}
               title={t.advisor.empty.title}
               text={t.advisor.empty.text}
-              action={{ label: t.advisor.empty.cta, to: "/dashboard/buyer/catalog" }}
+              action={{ label: t.advisor.empty.cta, to: "/dashboard/farmer/catalog" }}
             />
           )}
 
@@ -306,7 +306,7 @@ function AdviceCard({ advice, rank }: { advice: AdviceOut; rank: number }) {
         )}
         <Button variant="outline" className="min-h-11 rounded-full" asChild>
           <Link
-            to="/dashboard/buyer/products/$productId"
+            to="/dashboard/farmer/products/$productId"
             params={{ productId: String(advice.product_id) }}
           >
             {t.advisor.details}

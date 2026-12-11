@@ -49,7 +49,7 @@ async function appear(matcher: RegExp | string) {
 
 describe("Supplier pages", () => {
   it("overview shows the farm's own counters", async () => {
-    const { Route } = await import("@/routes/dashboard/supplier/index");
+    const { Route } = await import("@/routes/dashboard/farmer/index");
     await openPage(ACCOUNTS.supplier, Route.options.component as () => React.ReactNode);
 
     await appear(supplier.home.openListings);
@@ -57,7 +57,7 @@ describe("Supplier pages", () => {
   }, 30_000);
 
   it("my listings shows a real listing with its status", async () => {
-    const { Route } = await import("@/routes/dashboard/supplier/listings");
+    const { Route } = await import("@/routes/dashboard/farmer/listings");
     await openPage(ACCOUNTS.supplier, Route.options.component as () => React.ReactNode);
 
     // The demo farm sells date palm residue in Biskra.
@@ -65,14 +65,14 @@ describe("Supplier pages", () => {
   }, 30_000);
 
   it("the guided listing flow opens on the photo step", async () => {
-    const { Route } = await import("@/routes/dashboard/supplier/new");
+    const { Route } = await import("@/routes/dashboard/farmer/new");
     await openPage(ACCOUNTS.supplier, Route.options.component as () => React.ReactNode);
 
     await appear(supplier.create.step1.title);
   }, 30_000);
 
   it("offers received lists the decided offers", async () => {
-    const { Route } = await import("@/routes/dashboard/supplier/offers");
+    const { Route } = await import("@/routes/dashboard/farmer/offers");
     await openPage(ACCOUNTS.supplier, Route.options.component as () => React.ReactNode);
 
     await appear(supplier.offers.title);
@@ -146,7 +146,7 @@ describe("Company pages", () => {
 
 describe("Buyer pages", () => {
   it("overview summarises the soil profile", async () => {
-    const { Route } = await import("@/routes/dashboard/buyer/index");
+    const { Route } = await import("@/routes/dashboard/farmer/index");
     await openPage(ACCOUNTS.buyer, Route.options.component as () => React.ReactNode);
 
     await appear(buyer.home.soilTitle);
@@ -158,7 +158,7 @@ describe("Buyer pages", () => {
       return api.putSoil({ wilaya: "Biskra", ph: 7.7, from_lab_test: true });
     });
 
-    const { Route } = await import("@/routes/dashboard/buyer/soil");
+    const { Route } = await import("@/routes/dashboard/farmer/soil");
     await openPage(ACCOUNTS.buyer, Route.options.component as () => React.ReactNode);
 
     await appear(buyer.soil.fromLab);
@@ -171,21 +171,21 @@ describe("Buyer pages", () => {
   }, 40_000);
 
   it("the advisor form offers the seeded crops", async () => {
-    const { Route } = await import("@/routes/dashboard/buyer/advisor");
+    const { Route } = await import("@/routes/dashboard/farmer/advisor");
     await openPage(ACCOUNTS.buyer, Route.options.component as () => React.ReactNode);
 
     await appear(buyer.advisor.crop);
   }, 30_000);
 
   it("the catalogue lists products with their lab status", async () => {
-    const { Route } = await import("@/routes/dashboard/buyer/catalog");
+    const { Route } = await import("@/routes/dashboard/farmer/catalog");
     await openPage(ACCOUNTS.buyer, Route.options.component as () => React.ReactNode);
 
     await appear(/Compost/i);
   }, 30_000);
 
   it("the product sheet shows the composition and the lab status", async () => {
-    const { ProductDetailView } = await import("@/routes/dashboard/buyer/products/$productId");
+    const { ProductDetailView } = await import("@/routes/dashboard/farmer/products/$productId");
     const id = await firstProductId();
 
     await openPage(ACCOUNTS.buyer, () => <ProductDetailView productId={String(id)} />);
@@ -195,7 +195,7 @@ describe("Buyer pages", () => {
   }, 40_000);
 
   it("my orders lists the buyer's orders", async () => {
-    const { Route } = await import("@/routes/dashboard/buyer/orders");
+    const { Route } = await import("@/routes/dashboard/farmer/orders");
     await openPage(ACCOUNTS.buyer, Route.options.component as () => React.ReactNode);
 
     await appear(buyer.orders.title);
@@ -249,7 +249,7 @@ describe("Public passport", () => {
 });
 
 describe("Route guards", () => {
-  it("sends a buyer away from a company-only page, to its own dashboard", async () => {
+  it("sends a farmer away from a company-only page, to its own dashboard", async () => {
     const { RoleGate } = await import("@/components/dash/Guard");
 
     const router = await openPage(ACCOUNTS.buyer, () => <RoleGate roles={["company"]} />);
@@ -260,7 +260,7 @@ describe("Route guards", () => {
     // Then it redirects, and never releases the page to the wrong role.
     await waitFor(
       () => {
-        expect(router.state.location.pathname).toBe("/dashboard/buyer");
+        expect(router.state.location.pathname).toBe("/dashboard/farmer");
       },
       { timeout: TIMEOUT },
     );

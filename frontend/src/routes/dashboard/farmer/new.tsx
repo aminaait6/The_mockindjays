@@ -52,7 +52,7 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const DISPOSAL_METHODS: DisposalMethod[] = ["burned", "dumped", "spread", "other", "unknown"];
 
-export const Route = createFileRoute("/dashboard/supplier/new")({
+export const Route = createFileRoute("/dashboard/farmer/new")({
   head: () => pageHead(t.create.title, t.create.subtitle),
   component: NewListing,
 });
@@ -107,7 +107,7 @@ function NewListing() {
       }),
     onSuccess: () => {
       toast.success(t.create.step3.success);
-      void navigate({ to: "/dashboard/supplier/listings" });
+      void navigate({ to: "/dashboard/farmer/listings" });
     },
     onError: (error) => toast.error(errorMessage(error)),
   });

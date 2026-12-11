@@ -24,16 +24,33 @@ import { render } from "@testing-library/react";
 import { it } from "vitest";
 
 import { API_URL, api, setToken } from "@/lib/api";
+import type { UserRole } from "@/lib/api-types";
 import { AuthProvider } from "@/lib/auth";
 
 export const PASSWORD = "Demo2026!";
 
+/**
+ * The demo accounts, keyed by what each one *does* in a test.
+ *
+ * `supplier` and `buyer` are both farmers now (docs/decisions.md): the names
+ * say which side of the loop the test is playing, not the role of the
+ * account. Keeping two farms is what lets a test check that one farmer cannot
+ * touch another's listing.
+ */
 export const ACCOUNTS = {
   supplier: "ferme.biskra@demo.ghalla.dz",
   company: "contact@exemple-compost.dz",
   buyer: "phoeniciculteur.biskra@demo.ghalla.dz",
   admin: "admin@ghalla.dz",
 } as const;
+
+/** The role the API should report for each of them. */
+export const ACCOUNT_ROLES: Record<keyof typeof ACCOUNTS, UserRole> = {
+  supplier: "farmer",
+  company: "company",
+  buyer: "farmer",
+  admin: "admin",
+};
 
 /** True when a GHALLA API answers, so the suite can skip instead of failing. */
 export async function apiReachable(): Promise<boolean> {

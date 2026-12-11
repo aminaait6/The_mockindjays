@@ -29,14 +29,17 @@ logger = logging.getLogger(__name__)
 
 #: Shown on every recommendation (RF-T5).
 DISCLAIMER = (
-    "Suggestion to verify. Not a prescription: no application dose is given; "
-    "refer to the product label and to agricultural extension services."
+    "Suggestion à vérifier. Ce n'est pas une prescription : aucune dose "
+    "d'application n'est donnée ; référez-vous à l'étiquette du produit et aux "
+    "services de vulgarisation agricole."
 )
 
-FLAG_LAB_NOT_VERIFIED = "laboratory report not verified"
-FLAG_CROP_REFERENCE_UNVERIFIED = "crop reference data not verified: indicative"
-FLAG_SOIL_UNKNOWN = "soil values unknown: recommendation less precise"
-FLAG_SALINITY_RISK = "salinity risk for this crop"
+FLAG_LAB_NOT_VERIFIED = "PV de laboratoire non vérifié"
+FLAG_CROP_REFERENCE_UNVERIFIED = (
+    "données de référence de la culture non vérifiées : indicatif"
+)
+FLAG_SOIL_UNKNOWN = "valeurs du sol inconnues : recommandation moins précise"
+FLAG_SALINITY_RISK = "risque de salinité pour cette culture"
 
 #: Sentence used when the LLM is unavailable or its output is rejected.
 _TEMPLATE_JOIN = " "
@@ -154,17 +157,17 @@ def _nitrogen_score(product: ProductFacts, rule: CropRule) -> tuple[float, str |
     wanted = {"low": 0.6, "medium": 1.2, "high": 2.0}.get(rule.nitrogen_demand, 1.2)
     ratio = product.n_pct / wanted if wanted > 0 else 0.0
     if ratio >= 1:
-        return 1.0, "Nitrogen content in line with this crop's needs", None
+        return 1.0, "Teneur en azote conforme aux besoins de cette culture", None
     if ratio >= 0.5:
         return (
             0.6,
-            "Partial nitrogen contribution",
-            "Does not cover this crop's nitrogen needs on its own",
+            "Apport partiel en azote",
+            "Ne couvre pas a lui seul les besoins en azote de cette culture",
         )
     return (
         0.2,
         None,
-        "Low nitrogen content: does not replace a nitrogen fertilizer",
+        "Faible teneur en azote : ne remplace pas un engrais azote",
     )
 
 
@@ -174,13 +177,13 @@ def _organic_matter_score(
     """Score, reason for, reason against — on organic matter input."""
     priority = {"low": 0.4, "medium": 0.7, "high": 1.0}.get(rule.organic_matter_priority, 0.7)
     if product.organic_matter_pct >= 25:
-        reason = "Substantial organic matter input"
+        reason = "Apport important en matière organique"
         if soil.organic_matter_pct is not None and soil.organic_matter_pct < 1.5:
-            reason = "Organic matter input suited to a poor soil"
+            reason = "Apport en matière organique adapté à un sol pauvre"
         return priority, reason, None
     if product.organic_matter_pct >= 10:
-        return priority * 0.6, "Moderate organic matter input", None
-    return priority * 0.2, None, "Little organic matter: limited effect on soil structure"
+        return priority * 0.6, "Apport modéré en matière organique", None
+    return priority * 0.2, None, "Peu de matière organique : effet limité sur la structure du sol"
 
 
 def _ph_reasons(product: ProductFacts, soil: SoilValues) -> tuple[str | None, str | None]:
@@ -188,9 +191,9 @@ def _ph_reasons(product: ProductFacts, soil: SoilValues) -> tuple[str | None, st
     if soil.ph is None:
         return None, None
     if soil.ph >= 8.0 and product.ph >= 8.0:
-        return None, "Alkaline product on an already alkaline soil"
+        return None, "Produit alcalin sur un sol déjà alcalin"
     if soil.ph <= 6.0 and product.ph >= 7.0:
-        return "Slightly alkaline product, useful on an acidic soil", None
+        return "Produit legerement alcalin, utile sur un sol acide", None
     return None, None
 
 
@@ -211,12 +214,12 @@ def score_product(product: ProductFacts, rule: CropRule, soil: SoilValues) -> Ad
 
     if salinity_is_risky(product.ec_ds_m, rule, soil):
         advice.reasons_against.append(
-            f"Electrical conductivity {product.ec_ds_m} dS/m is high for this crop"
+            f"Conductivité électrique de {product.ec_ds_m} dS/m élevée pour cette culture"
         )
         advice.flags.append(FLAG_SALINITY_RISK)
     else:
         score += 0.20
-        advice.reasons_for.append("Salinity compatible with this crop")
+        advice.reasons_for.append("Salinité compatible avec cette culture")
 
     for reason in (om_for, n_for, ph_for):
         if reason:
@@ -228,7 +231,7 @@ def score_product(product: ProductFacts, rule: CropRule, soil: SoilValues) -> Ad
     if not product.lab_verified:
         advice.flags.append(FLAG_LAB_NOT_VERIFIED)
         advice.reasons_against.append(
-            "Laboratory report not verified: composition to be confirmed"
+            "PV de laboratoire non vérifié : composition à confirmer"
         )
     if not rule.verified:
         advice.flags.append(FLAG_CROP_REFERENCE_UNVERIFIED)
@@ -286,12 +289,14 @@ def template_explanation(advice: Advice) -> str:
     if advice.reasons_for:
         parts.append(f"{product.name}: {advice.reasons_for[0].lower()}.")
     else:
-        parts.append(f"{product.name}: no clear advantage for this crop.")
+        parts.append(f"{product.name} : aucun avantage net pour cette culture.")
     if advice.reasons_against:
-        parts.append(f"However, {advice.reasons_against[0].lower()}.")
+        parts.append(f"En revanche, {advice.reasons_against[0].lower()}.")
     if FLAG_LAB_NOT_VERIFIED in advice.flags:
-        parts.append("Its laboratory report is not verified yet.")
-    parts.append("No application dose: refer to the label and to agricultural extension.")
+        parts.append("Son PV de laboratoire n'est pas encore vérifié.")
+    parts.append(
+        "Aucune dose d'application : référez-vous à l'étiquette et à la vulgarisation agricole."
+    )
     return _TEMPLATE_JOIN.join(parts)
 
 
@@ -359,15 +364,17 @@ def reword(advice: Advice, crop_code: str) -> str:
         return fallback
 
     prompt = (
-        "You rewrite agronomic facts into one short paragraph for an Algerian farmer.\n"
-        "Rules: use ONLY the facts given; add no number, no dose, no new claim; "
-        "never say the product is safe or validated; two or three sentences maximum; "
-        "end by referring to the product label and agricultural extension services.\n\n"
-        f"Crop: {crop_code}\n"
-        f"Product: {advice.product.name} ({advice.product.product_class})\n"
-        f"Reasons for: {'; '.join(advice.reasons_for) or 'none'}\n"
-        f"Reasons against: {'; '.join(advice.reasons_against) or 'none'}\n"
-        f"Flags: {'; '.join(advice.flags) or 'none'}\n"
+        "Tu reformules des faits agronomiques en un court paragraphe destine a un "
+        "agriculteur algerien. Reponds en francais.\n"
+        "Regles : utilise UNIQUEMENT les faits donnes ; n'ajoute aucun chiffre, aucune "
+        "dose, aucune affirmation nouvelle ; ne dis jamais que le produit est sur ou "
+        "valide ; deux ou trois phrases au maximum ; termine en renvoyant a l'etiquette "
+        "du produit et aux services de vulgarisation agricole.\n\n"
+        f"Culture : {crop_code}\n"
+        f"Produit : {advice.product.name} ({advice.product.product_class})\n"
+        f"Raisons pour : {'; '.join(advice.reasons_for) or 'aucune'}\n"
+        f"Raisons contre : {'; '.join(advice.reasons_against) or 'aucune'}\n"
+        f"Signalements : {'; '.join(advice.flags) or 'aucun'}\n"
     )
 
     try:

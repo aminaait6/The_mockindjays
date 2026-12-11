@@ -19,9 +19,8 @@ import { auth as t } from "./texts";
 
 /** Where each role lands after signing in, and when sent back by a guard. */
 export const roleHome: Record<UserRole, string> = {
-  supplier: "/dashboard/supplier",
+  farmer: "/dashboard/farmer",
   company: "/dashboard/company",
-  buyer: "/dashboard/buyer",
   admin: "/dashboard/admin",
 };
 
@@ -150,4 +149,37 @@ export function useRequireRole(roles?: UserRole[]) {
   }, [status, allowed, role, navigate]);
 
   return { ready: status === "authenticated" && allowed, status, role };
+}
+
+/**
+ * Key of the "we already offered the onboarding form" flag, per account.
+ *
+ * The flag lives in localStorage rather than on the server because it records
+ * a UI event, not a fact about the company: the company said "Plus tard", so
+ * it is not asked again on this device. Whether its criteria are actually set
+ * stays the API's answer (`criteria_complete`).
+ */
+function onboardingSeenKey(userId: string) {
+  return `ghalla.onboarding.offered.${userId}`;
+}
+
+/**
+ * Send a company with no supply criteria to its onboarding form, once.
+ *
+ * Call it from the company layout. It does nothing while the session loads,
+ * nothing for a company whose criteria are set, and nothing a second time —
+ * including after "Plus tard", which is a real answer (RF-E1).
+ */
+export function useCompanyOnboarding(enabled = true) {
+  const { status, user } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!enabled || status !== "authenticated" || !user) return;
+    if (user.role !== "company" || user.company?.criteria_complete !== false) return;
+    const key = onboardingSeenKey(user.id);
+    if (window.localStorage.getItem(key)) return;
+    window.localStorage.setItem(key, "1");
+    void navigate({ to: "/dashboard/company/onboarding", replace: true });
+  }, [enabled, status, user, navigate]);
 }

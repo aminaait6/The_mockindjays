@@ -10,7 +10,12 @@
 // --------------------------------------------------------------------------
 // Enumerated values (SRS 10.1)
 // --------------------------------------------------------------------------
-export type UserRole = "supplier" | "company" | "buyer" | "admin";
+/**
+ * Who the user is. One `farmer` role covers both sides of the loop — selling
+ * residue and buying fertilizer — because on the ground they are the same
+ * farm. See docs/decisions.md.
+ */
+export type UserRole = "farmer" | "company" | "admin";
 export type ListingStatus = "open" | "reserved" | "collected" | "closed";
 export type OfferStatus = "pending" | "accepted" | "rejected" | "withdrawn";
 export type CollectionStatus = "pending" | "scheduled" | "collected";
@@ -27,12 +32,25 @@ export type Page<T> = { items: T[]; total: number; page: number; page_size: numb
 // --------------------------------------------------------------------------
 // Authentication and reference data (10.2)
 // --------------------------------------------------------------------------
+/**
+ * The `company` object of POST /auth/register. Only the legal name is
+ * required: the matching criteria are set afterwards, through
+ * PATCH /auth/me/company, from the onboarding form.
+ */
 export type CompanyProfileIn = {
   name: string;
-  accepted_categories: string[];
-  min_qty_kg: number;
-  max_distance_km: number;
-  capacity_kg_month: number;
+  accepted_categories?: string[];
+  min_qty_kg?: number | null;
+  max_distance_km?: number | null;
+  capacity_kg_month?: number | null;
+};
+/** PATCH /auth/me/company. Omitted fields are left unchanged. */
+export type CompanyProfileUpdate = {
+  name?: string;
+  accepted_categories?: string[];
+  min_qty_kg?: number | null;
+  max_distance_km?: number | null;
+  capacity_kg_month?: number | null;
 };
 export type CompanyProfileOut = {
   name: string;
@@ -40,6 +58,8 @@ export type CompanyProfileOut = {
   min_qty_kg: number | null;
   max_distance_km: number | null;
   capacity_kg_month: number | null;
+  /** The server's own verdict: true once the matcher has all it needs. */
+  criteria_complete: boolean;
 };
 export type UserRegister = {
   email: string;

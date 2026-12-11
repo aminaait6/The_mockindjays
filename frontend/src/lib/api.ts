@@ -18,6 +18,8 @@ import type {
   BatchDetailOut,
   BatchOut,
   BatchPlanIn,
+  CompanyProfileOut,
+  CompanyProfileUpdate,
   BatchPlanOut,
   BatchRecordOut,
   BatchStatus,
@@ -222,6 +224,10 @@ export const api = {
 
   updateMe: (payload: UserUpdate) =>
     request<UserOut>("/auth/me", { method: "PATCH", json: payload }),
+
+  /** The company's matching criteria, set after sign-up (onboarding, RF-E1). */
+  updateMyCompany: (payload: CompanyProfileUpdate) =>
+    request<CompanyProfileOut>("/auth/me/company", { method: "PATCH", json: payload }),
 
   wilayas: () => request<WilayaOut[]>("/wilayas"),
   categories: () => request<WasteCategoryOut[]>("/categories"),

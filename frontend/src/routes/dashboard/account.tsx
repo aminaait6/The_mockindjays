@@ -6,7 +6,7 @@
  * form that could not work.
  */
 
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { Crosshair, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -191,8 +191,11 @@ function Account() {
                 <Field label={t.maxDistance}>{formatKm(user.company.max_distance_km)}</Field>
                 <Field label={t.capacity}>{formatKg(user.company.capacity_kg_month)}</Field>
               </dl>
-              <div className="mt-4">
-                <Notice tone="info">{t.criteriaReadOnly}</Notice>
+              <div className="mt-4 space-y-3">
+                <Notice tone="info">{t.criteriaHint}</Notice>
+                <Button variant="outline" className="min-h-11 rounded-full" asChild>
+                  <Link to="/dashboard/company/onboarding">{t.criteriaEdit}</Link>
+                </Button>
               </div>
             </Panel>
           )}

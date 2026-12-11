@@ -23,7 +23,7 @@ import { keys } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
 import { buyer as t, fields, productClassLabels } from "@/lib/texts";
 
-export const Route = createFileRoute("/dashboard/buyer/products/$productId")({
+export const Route = createFileRoute("/dashboard/farmer/products/$productId")({
   head: () => pageHead(t.product.title, t.catalog.subtitle),
   component: ProductDetail,
 });
@@ -44,7 +44,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
       subtitle={query.data?.company_name ?? t.catalog.subtitle}
       actions={
         <Button variant="outline" className="rounded-full" asChild>
-          <Link to="/dashboard/buyer/catalog">
+          <Link to="/dashboard/farmer/catalog">
             <ArrowLeft className="size-4" /> {t.catalog.title}
           </Link>
         </Button>

@@ -205,7 +205,7 @@ def _category_or_422(db: Session, category_id: int) -> WasteCategory:
     if category is None:
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            f"Unknown waste category id: {category_id}. See GET /categories.",
+            f"Identifiant de catégorie de déchet inconnu : {category_id}. Voir GET /categories.",
             code=ErrorCode.UNKNOWN_CATEGORY,
         )
     return category
@@ -223,13 +223,13 @@ def _parse_near(near: str | None) -> tuple[float, float] | None:
     except ValueError:
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            "near must be 'lat,lng', for example near=34.85,5.73",
+            "near doit valoir 'lat,lng', par exemple near=34.85,5.73",
             code=ErrorCode.VALIDATION_ERROR,
         ) from None
     if not (-90 <= lat <= 90 and -180 <= lng <= 180):
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            "near is outside the valid latitude/longitude range",
+            "near sort de la plage valide de latitude / longitude",
             code=ErrorCode.VALIDATION_ERROR,
         )
     return lat, lng
@@ -241,7 +241,7 @@ def _parse_near(near: str | None) -> tuple[float, float] | None:
 @ai_router.post("/classify-waste", response_model=AiResultOut)
 async def classify_waste(
     image: UploadFile = File(..., description="Waste photo, 5 MB maximum, JPEG/PNG/WebP"),
-    supplier: User = Depends(require_role(UserRole.supplier)),
+    supplier: User = Depends(require_role(UserRole.farmer)),
     db: Session = Depends(get_db),
 ) -> AiResultOut:
     """Suggest a category from a photo (RF-F2).
@@ -257,12 +257,12 @@ async def classify_waste(
         if str(exc) == "too_large":
             raise ApiError(
                 status.HTTP_413_CONTENT_TOO_LARGE,
-                f"The photo must not exceed {storage.MAX_IMAGE_BYTES // (1024 * 1024)} MB",
+                f"La photo ne doit pas dépasser {storage.MAX_IMAGE_BYTES // (1024 * 1024)} Mo",
                 code=ErrorCode.FILE_TOO_LARGE,
             ) from None
         raise ApiError(
             status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            "The photo must be a JPEG, PNG or WebP image",
+            "La photo doit être une image JPEG, PNG ou WebP",
             code=ErrorCode.UNSUPPORTED_MEDIA_TYPE,
         ) from None
 
@@ -289,7 +289,7 @@ async def publish_listing(
     description: str | None = Form(default=None, max_length=2000),
     image: UploadFile | None = File(default=None, description="Photo, 5 MB maximum"),
     ai_result: str | None = Form(default=None, description="JSON of the AI result (SRS 10.11)"),
-    supplier: User = Depends(require_role(UserRole.supplier)),
+    supplier: User = Depends(require_role(UserRole.farmer)),
     db: Session = Depends(get_db),
 ) -> ListingOut:
     """Publish a waste listing (RF-F1).
@@ -313,12 +313,12 @@ async def publish_listing(
             if str(exc) == "too_large":
                 raise ApiError(
                     status.HTTP_413_CONTENT_TOO_LARGE,
-                    f"The photo must not exceed {storage.MAX_IMAGE_BYTES // (1024 * 1024)} MB",
+                    f"La photo ne doit pas dépasser {storage.MAX_IMAGE_BYTES // (1024 * 1024)} Mo",
                     code=ErrorCode.FILE_TOO_LARGE,
                 ) from None
             raise ApiError(
                 status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-                "The photo must be a JPEG, PNG or WebP image",
+                "La photo doit être une image JPEG, PNG ou WebP",
                 code=ErrorCode.UNSUPPORTED_MEDIA_TYPE,
             ) from None
         object_name = storage.safe_object_name(image.filename, "photo.jpg")
@@ -332,7 +332,7 @@ async def publish_listing(
         except storage.StorageError as exc:
             raise ApiError(
                 status.HTTP_500_INTERNAL_SERVER_ERROR,
-                f"Could not store the photo: {exc}",
+                f"Impossible d'enregistrer la photo : {exc}",
                 code=ErrorCode.SERVER_ERROR,
             ) from exc
 
@@ -374,13 +374,13 @@ def _parse_ai_result(raw: str | None) -> dict[str, Any] | None:
     except json.JSONDecodeError:
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            "ai_result must be the JSON object returned by POST /ai/classify-waste",
+            "ai_result doit être l'objet JSON renvoyé par POST /ai/classify-waste",
             code=ErrorCode.VALIDATION_ERROR,
         ) from None
     if not isinstance(payload, dict):
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            "ai_result must be a JSON object",
+            "ai_result doit être un objet JSON",
             code=ErrorCode.VALIDATION_ERROR,
         )
     return payload
@@ -490,7 +490,7 @@ def search_listings(
 def my_listings(
     params: PageParams = Depends(),
     listing_status: ListingStatus | None = Query(default=None, alias="status"),
-    supplier: User = Depends(require_role(UserRole.supplier)),
+    supplier: User = Depends(require_role(UserRole.farmer)),
     db: Session = Depends(get_db),
 ) -> Page:
     """The farmer's own listings with their number of offers (RF-F3)."""
@@ -527,13 +527,13 @@ def get_listing(
     """One listing, for its owner, any company or an admin."""
     listing = db.get(WasteListing, listing_id)
     if listing is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Listing not found", code=ErrorCode.NOT_FOUND)
+        raise ApiError(status.HTTP_404_NOT_FOUND, "Annonce introuvable", code=ErrorCode.NOT_FOUND)
 
     is_owner = listing.supplier_user_id == current_user.id
     if not (is_owner or current_user.role in (UserRole.company, UserRole.admin)):
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
-            "This listing belongs to another farmer",
+            "Cette annonce appartient à un autre agriculteur",
             code=ErrorCode.FORBIDDEN,
         )
 
@@ -551,23 +551,23 @@ def get_listing(
 def update_listing(
     listing_id: int,
     payload: ListingUpdateIn,
-    supplier: User = Depends(require_role(UserRole.supplier)),
+    supplier: User = Depends(require_role(UserRole.farmer)),
     db: Session = Depends(get_db),
 ) -> ListingOut:
     """Edit or close an own listing (RF-F3). Refused once reserved."""
     listing = db.get(WasteListing, listing_id)
     if listing is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Listing not found", code=ErrorCode.NOT_FOUND)
+        raise ApiError(status.HTTP_404_NOT_FOUND, "Annonce introuvable", code=ErrorCode.NOT_FOUND)
     if listing.supplier_user_id != supplier.id:
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
-            "This listing belongs to another farmer",
+            "Cette annonce appartient à un autre agriculteur",
             code=ErrorCode.FORBIDDEN,
         )
     if listing.status is not ListingStatus.open:
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            f"A listing in status '{listing.status.value}' can no longer be edited",
+            f"Une annonce au statut '{listing.status.value}' n'est plus modifiable",
             code=CODE_LISTING_RESERVED,
         )
 
@@ -577,7 +577,7 @@ def update_listing(
         if new_status is not ListingStatus.closed:
             raise ApiError(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
-                "Only status='closed' can be set here; the other statuses follow the offers",
+                "Seul status='closed' peut être posé ici ; les autres statuts suivent les offres",
                 code=ErrorCode.VALIDATION_ERROR,
             )
         listing.status = ListingStatus.closed
