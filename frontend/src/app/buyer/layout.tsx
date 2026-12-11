@@ -1,20 +1,30 @@
-import { DashboardShell, type NavItem } from "@/components/dashboard-shell";
+"use client";
 
-const nav: NavItem[] = [
-  { href: "/buyer", label: "Accueil", icon: "home" },
-  { href: "/buyer/market", label: "Catalogue", icon: "store", soon: true },
-  { href: "/buyer/advisor", label: "Conseil IA", icon: "sparkles", soon: true },
-  { href: "/buyer/orders", label: "Commandes", icon: "basket", soon: true },
-];
+import { useRouter } from "next/navigation";
+
+import { clearSession } from "@/lib/api";
 
 export default function BuyerLayout({ children }: LayoutProps<"/buyer">) {
+  const router = useRouter();
+
+  function handleLogout() {
+    clearSession();
+    router.push("/login");
+  }
+
   return (
-    <DashboardShell
-      title="Espace acheteur"
-      subtitle="Trouvez le fertilisant adapte a votre culture et a votre sol."
-      nav={nav}
-    >
-      {children}
-    </DashboardShell>
+    <div>
+      {/* TODO: UI */}
+      <nav>
+        <a href="/buyer">Accueil</a>
+        <a href="/buyer/market">Catalogue</a>
+        <a href="/buyer/advisor">Conseil IA</a>
+        <a href="/buyer/orders">Commandes</a>
+        <button type="button" onClick={handleLogout}>
+          Se deconnecter
+        </button>
+      </nav>
+      <main>{children}</main>
+    </div>
   );
 }

@@ -1,20 +1,30 @@
-import { DashboardShell, type NavItem } from "@/components/dashboard-shell";
+"use client";
 
-const nav: NavItem[] = [
-  { href: "/company", label: "Accueil", icon: "home" },
-  { href: "/company/sourcing", label: "Sourcing", icon: "search", soon: true },
-  { href: "/company/batches", label: "Production", icon: "flask", soon: true },
-  { href: "/company/products", label: "Produits", icon: "sprout", soon: true },
-];
+import { useRouter } from "next/navigation";
+
+import { clearSession } from "@/lib/api";
 
 export default function CompanyLayout({ children }: LayoutProps<"/company">) {
+  const router = useRouter();
+
+  function handleLogout() {
+    clearSession();
+    router.push("/login");
+  }
+
   return (
-    <DashboardShell
-      title="Espace entreprise"
-      subtitle="Collectez la matiere premiere, produisez et vendez votre fertilisant."
-      nav={nav}
-    >
-      {children}
-    </DashboardShell>
+    <div>
+      {/* TODO: UI */}
+      <nav>
+        <a href="/company">Accueil</a>
+        <a href="/company/sourcing">Sourcing</a>
+        <a href="/company/batches">Production</a>
+        <a href="/company/products">Produits</a>
+        <button type="button" onClick={handleLogout}>
+          Se deconnecter
+        </button>
+      </nav>
+      <main>{children}</main>
+    </div>
   );
 }

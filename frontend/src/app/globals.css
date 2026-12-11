@@ -7,9 +7,6 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-heading: var(--font-fraunces), ui-serif, Georgia, serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,13 +46,6 @@
 }
 
 :root {
-  /* ---- Palette Circuvert ----
-     primary   #1F5135  vert palmier
-     secondary #7A8B3C  olive
-     background#F4EBDD  sable
-     accent    #6B3E26  brun datte
-     destructive #C8553D terre cuite
-  */
   --background: #f4ebdd;
   --foreground: #2a2118;
   --card: #fbf6ee;
@@ -130,14 +120,5 @@
   }
   body {
     @apply bg-background text-foreground;
-  }
-  html {
-    @apply font-sans;
-  }
-  h1,
-  h2,
-  h3,
-  h4 {
-    @apply font-heading;
   }
 }

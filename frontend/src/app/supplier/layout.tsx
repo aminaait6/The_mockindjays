@@ -1,20 +1,30 @@
-import { DashboardShell, type NavItem } from "@/components/dashboard-shell";
+"use client";
 
-const nav: NavItem[] = [
-  { href: "/supplier", label: "Accueil", icon: "home" },
-  { href: "/supplier/listings", label: "Mes annonces", icon: "leaf", soon: true },
-  { href: "/supplier/new", label: "Publier", icon: "package-plus", soon: true },
-  { href: "/supplier/offers", label: "Offres recues", icon: "wallet", soon: true },
-];
+import { useRouter } from "next/navigation";
+
+import { clearSession } from "@/lib/api";
 
 export default function SupplierLayout({ children }: LayoutProps<"/supplier">) {
+  const router = useRouter();
+
+  function handleLogout() {
+    clearSession();
+    router.push("/login");
+  }
+
   return (
-    <DashboardShell
-      title="Espace fournisseur"
-      subtitle="Vendez vos dechets agricoles aux entreprises de transformation."
-      nav={nav}
-    >
-      {children}
-    </DashboardShell>
+    <div>
+      {/* TODO: UI */}
+      <nav>
+        <a href="/supplier">Accueil</a>
+        <a href="/supplier/listings">Mes annonces</a>
+        <a href="/supplier/new">Publier</a>
+        <a href="/supplier/offers">Offres recues</a>
+        <button type="button" onClick={handleLogout}>
+          Se deconnecter
+        </button>
+      </nav>
+      <main>{children}</main>
+    </div>
   );
 }
