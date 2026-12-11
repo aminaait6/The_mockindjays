@@ -1336,3 +1336,198 @@ def test_the_bought_listing_gives_the_passport_its_origin_wilaya(
     text = passport.text.lower()
     assert SUPPLIER["email"].lower() not in text
     assert SUPPLIER["full_name"].lower() not in text
+
+
+def test_verifying_the_lab_report_fills_the_impact_substitution(
+    client: TestClient,
+    supplier_headers: dict[str, str],
+    company_headers: dict[str, str],
+    supply_ref: dict[str, int],
+    db_session: Session,
+    local_storage: None,
+    auth_headers,
+) -> None:
+    """SRS 14: substitution appears only once the composition is verified.
+
+    The impact report is written when the waste reaches a batch, which is
+    before any laboratory verification, so verifying has to come back and fill
+    it in - and taking the verification back has to remove it again.
+    """
+    admin_headers = _make_admin(client, db_session, auth_headers)
+    deal = sell_waste_to_company(
+        client, supplier_headers, company_headers, supply_ref["palm"], quantity_kg=4000
+    )
+    batch = client.post(
+        "/api/v1/batches",
+        json={
+            "process_type": "composting",
+            "inputs": [
+                {
+                    "category_id": supply_ref["palm"],
+                    "quantity_kg": 4000,
+                    "listing_id": deal["listing_id"],
+                }
+            ],
+        },
+        headers=company_headers,
+    )
+    assert batch.status_code == 201, batch.text
+    batch_id = batch.json()["id"]
+    for step in ("in_progress", "completed"):
+        client.patch(
+            f"/api/v1/batches/{batch_id}/status", json={"status": step}, headers=company_headers
+        )
+
+    product = client.post(
+        "/api/v1/products",
+        data={
+            "batch_id": str(batch_id),
+            "name": "Compost lot 1",
+            "product_class": "compost",
+            "price_per_kg_dzd": "45",
+            "stock_kg": "2000",
+            "n_pct": "1.5",
+            "p_pct": "0.6",
+            "k_pct": "1.0",
+            "organic_matter_pct": "38",
+            "ph": "7.6",
+            "ec_ds_m": "3.1",
+            "lab_name": "Laboratoire exemple",
+        },
+        files={"lab_report": ("analyse.pdf", b"%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n",
+                             "application/pdf")},
+        headers=company_headers,
+    )
+    assert product.status_code == 201, product.text
+    product_id = product.json()["id"]
+
+    url = f"/api/v1/impact/offers/{deal['offer_id']}"
+    before = client.get(url, headers=company_headers).json()
+    assert before["fertilizer_substitution"] is None
+    assert any("composition not verified" in line for line in before["notes"])
+
+    verified = client.patch(
+        f"/api/v1/admin/products/{product_id}/verify-lab",
+        json={"verified": True},
+        headers=admin_headers,
+    )
+    assert verified.status_code == 200
+    assert verified.json()["lab"]["verified"] is True
+
+    after = client.get(url, headers=company_headers).json()
+    substitution = after["fertilizer_substitution"]
+    assert substitution is not None
+    # The whole lot fed the batch, so the whole published stock is attributed.
+    assert substitution["n_kg"] == 30.0  # 2000 kg x 1.5 %
+    assert substitution["p_kg"] == 12.0  # 2000 kg x 0.6 %
+    assert substitution["k_kg"] == 20.0  # 2000 kg x 1.0 %
+    assert "Not an application dose" in substitution["basis"]
+    # The rest of the report is unchanged.
+    assert after["waste_valorised_kg"] == before["waste_valorised_kg"]
+    assert after["transport"]["co2e_kg"] == before["transport"]["co2e_kg"]
+
+    taken_back = client.patch(
+        f"/api/v1/admin/products/{product_id}/verify-lab",
+        json={"verified": False},
+        headers=admin_headers,
+    )
+    assert taken_back.status_code == 200
+    assert client.get(url, headers=company_headers).json()["fertilizer_substitution"] is None
+
+
+# --------------------------------------------------------------------------- #
+# Demo dataset (SRS 9)
+# --------------------------------------------------------------------------- #
+def test_demo_seed_is_idempotent_and_leaves_the_live_journey_open(
+    db_session: Session, monkeypatch, tmp_path
+) -> None:
+    """Running the demo seed twice must leave exactly one of everything.
+
+    It also checks what the live demo depends on: the Biskra date palm listing
+    stays open with no offer, so steps 1 to 4 of the journey (photo, listing,
+    match, offer) can be played in front of the jury.
+    """
+    from app.models.core import CompanyProfile
+    from app.models.market import (
+        BatchRecord,
+        FertilizerOrder,
+        FertilizerProduct,
+        ImpactRecord,
+        ProductionBatch,
+        SoilProfile,
+    )
+    from seed import seed_demo, seed_market, seed_ref
+    from tests.test_market import _NonClosingSession
+
+    monkeypatch.setattr(storage, "LOCAL_ROOT", tmp_path / "uploads")
+    for module in (seed_demo, seed_market, seed_ref):
+        monkeypatch.setattr(module, "init_db", lambda: None)
+        monkeypatch.setattr(module, "SessionLocal", lambda: _NonClosingSession(db_session))
+
+    seed_demo.main()
+    first_batch = db_session.execute(select(ProductionBatch)).scalars().one()
+    first_slug = db_session.execute(
+        select(FertilizerProduct.passport_slug).order_by(FertilizerProduct.id)
+    ).scalars().first()
+
+    seed_demo.main()
+
+    def count(model) -> int:
+        return len(db_session.execute(select(model)).scalars().unique().all())
+
+    assert count(User) == len(seed_demo.ACCOUNTS)
+    assert count(CompanyProfile) == 1
+    assert count(SoilProfile) == len(seed_demo.SOILS)
+    assert count(WasteListing) == len(seed_demo.LISTINGS)
+    assert count(PurchaseOffer) == 1
+    assert count(ProductionBatch) == 1
+    assert count(BatchRecord) == len(seed_demo.BATCH_RECORDS)
+    assert count(FertilizerProduct) == len(seed_demo.PRODUCTS)
+    assert count(FertilizerOrder) == 1
+    assert count(ImpactRecord) == 1
+
+    # Nothing was rebuilt behind the demo operator's back.
+    batch = db_session.execute(select(ProductionBatch)).scalars().one()
+    assert batch.id == first_batch.id
+    assert batch.batch_code == "DZ-2026-001"
+    assert batch.status.value == "completed"
+    assert db_session.execute(
+        select(FertilizerProduct.passport_slug).order_by(FertilizerProduct.id)
+    ).scalars().first() == first_slug
+
+    listings = {
+        listing.description.split("]")[0].removeprefix("[DEMO:"): listing
+        for listing in db_session.execute(select(WasteListing)).scalars()
+    }
+    assert all(listing.is_demo for listing in listings.values())
+    palm = listings["biskra-palm"]
+    assert palm.status is ListingStatus.open
+    assert palm.quantity_kg == 4000
+    assert palm.disposal_method.value == "burned"
+    assert palm.offers == []
+    assert listings["blida-manure"].status.value == "collected"
+
+    # One verified product and one cheaper unverified one (CA-8 needs both).
+    products = db_session.execute(
+        select(FertilizerProduct).order_by(FertilizerProduct.id)
+    ).scalars().unique().all()
+    verified = [product for product in products if product.lab_verified]
+    assert len(verified) == 1
+    cheaper = [product for product in products if not product.lab_verified][0]
+    assert cheaper.price_per_kg_dzd < verified[0].price_per_kg_dzd
+
+    # The order took its stock once, and the second run did not put it back.
+    order = db_session.execute(select(FertilizerOrder)).scalars().one()
+    assert order.status.value == "confirmed"
+    assert order.total_dzd == round(order.quantity_kg * order.price_per_kg_dzd, 2)
+    assert verified[0].stock_kg == seed_demo.PRODUCTS[0]["stock_kg"] - order.quantity_kg
+
+    # The impact report of the collected transaction, with its substitution
+    # filled in because a composition is verified (SRS 14).
+    record = db_session.execute(select(ImpactRecord)).scalars().one()
+    assert record.waste_valorised_kg == 2500
+    # The manure would have been spread, not burned: nothing is claimed as
+    # diverted (rule 13.14).
+    assert record.waste_diverted_kg == 0.0
+    assert record.disposal_method_declared == "spread"
+    assert record.substitution["n_kg"] > 0
