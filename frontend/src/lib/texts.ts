@@ -121,6 +121,13 @@ export const textureLabels: Record<string, string> = {
   unknown: "Je ne sais pas",
 };
 
+/** Process types the planner knows. Only composting has seeded target ranges. */
+export const processTypeLabels: Record<string, string> = {
+  composting: "Compostage",
+  vermicomposting: "Lombricompostage",
+  drying: "Sechage",
+};
+
 export const breakdownLabels: Record<string, string> = {
   type: "Type de matiere",
   quantity: "Quantite",
@@ -749,6 +756,8 @@ export const company = {
     plannerSubtitle:
       "Resultats indicatifs, calcules sur des valeurs de reference : le laboratoire confirme.",
     processType: "Procede",
+    processHint:
+      "Seul le compostage dispose de plages cibles de reference. Pour les autres procedes, le simulateur calcule le C/N et l'humidite sans les comparer a une cible.",
     inputs: "Matieres",
     addPurchased: "Ajouter une matiere achetee",
     addManual: "Ajouter une matiere a la main",
