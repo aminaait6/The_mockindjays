@@ -675,3 +675,664 @@ def test_a_missing_listing_is_404_and_another_farmers_listing_is_403(
     assert client.get("/api/v1/waste/9999", headers=supplier_headers).status_code == 404
     other = auth_headers(SUPPLIER_B)
     assert client.get(f"/api/v1/waste/{listing['id']}", headers=other).status_code == 403
+
+
+# --------------------------------------------------------------------------- #
+# IA-2 matcher, as pure functions
+# --------------------------------------------------------------------------- #
+def test_haversine_matches_a_known_distance() -> None:
+    """Biskra to Tizi Ouzou is about 260 km as the crow flies."""
+    distance = matcher.haversine_km(34.8504, 5.7280, 36.7118, 4.0458)
+    assert 240 <= distance <= 280
+    assert matcher.haversine_km(34.85, 5.73, 34.85, 5.73) == 0.0
+    assert matcher.haversine_km(34.85, 5.73, None, None) == float("inf")
+
+
+def test_weights_sum_to_one_and_are_visible() -> None:
+    """IA-2: the weights are a shown, editable parameter."""
+    assert round(sum(matcher.WEIGHTS.values()), 6) == 1.0
+    shown = matcher.parameters()
+    assert shown["weights"] == matcher.WEIGHTS
+    assert shown["transport_cost_dzd_per_t_km"] == matcher.TRANSPORT_COST_DZD_PER_T_KM
+    assert "none" in shown["learning"]
+
+
+def test_hard_rules_exclude_before_any_score() -> None:
+    """CA-4 at engine level: out of criteria means absent, not low-scored."""
+    criteria = matcher.CompanyCriteria(
+        accepted_categories=("manure",),
+        min_qty_kg=1000,
+        max_distance_km=150,
+        capacity_kg_month=20000,
+        lat=34.85,
+        lng=5.73,
+    )
+    wrong_category = matcher.ListingFacts(1, "date_palm_residue", 5000, lat=34.9, lng=5.8)
+    too_small = matcher.ListingFacts(2, "manure", 300, lat=34.9, lng=5.8)
+    too_far = matcher.ListingFacts(3, "manure", 5000, lat=36.71, lng=4.04)
+    good = matcher.ListingFacts(4, "manure", 5000, lat=34.9, lng=5.8)
+
+    assert matcher.score_listing(wrong_category, criteria) is None
+    assert matcher.score_listing(too_small, criteria) is None
+    assert matcher.score_listing(too_far, criteria) is None
+
+    match = matcher.score_listing(good, criteria)
+    assert match is not None
+    assert 0 < match.score <= 1
+    assert set(match.breakdown) == {"type", "quantity", "distance", "timing"}
+    assert match.est_transport_dzd > 0
+    assert match.explanation.endswith(".")
+
+
+def test_a_listing_without_a_position_is_kept_but_flagged() -> None:
+    """A missing position is not the same as being outside the radius."""
+    criteria = matcher.CompanyCriteria(
+        accepted_categories=("manure",), max_distance_km=100, lat=34.85, lng=5.73
+    )
+    match = matcher.score_listing(matcher.ListingFacts(1, "manure", 2000), criteria)
+    assert match is not None
+    assert match.distance_km is None
+    assert match.est_transport_dzd is None
+    assert matcher.FLAG_POSITION_UNKNOWN in match.flags
+
+
+def test_timing_score_decays_with_availability() -> None:
+    today = dt.date(2026, 12, 11)
+    assert matcher.timing_score(None, today) == 1.0
+    assert matcher.timing_score(dt.date(2026, 12, 1), today) == 1.0
+    assert matcher.timing_score(dt.date(2026, 12, 26), today) == 0.5
+    assert matcher.timing_score(dt.date(2027, 6, 1), today) == 0.0
+
+
+def test_transport_cost_uses_tonnes_and_km() -> None:
+    assert matcher.transport_cost_dzd(100, 2000, rate_dzd_per_t_km=25) == 5000
+    assert matcher.transport_cost_dzd(None, 2000) is None
+
+
+def test_clustering_groups_nearby_lots_of_the_same_category() -> None:
+    """IA-5: one cluster per group of nearby lots, alerts above the threshold."""
+    listings = [
+        matcher.ListingFacts(1, "manure", 6000, lat=34.85, lng=5.73),
+        matcher.ListingFacts(2, "manure", 4000, lat=34.90, lng=5.78),
+        matcher.ListingFacts(3, "manure", 2000, lat=36.71, lng=4.04),
+        matcher.ListingFacts(4, "date_palm_residue", 1000, lat=34.86, lng=5.74),
+        matcher.ListingFacts(5, "manure", 500),  # no position: not a place
+    ]
+    clusters = matcher.cluster_listings(listings, radius_km=25)
+    biggest = clusters[0]
+    assert biggest.category == "manure"
+    assert sorted(biggest.listing_ids) == [1, 2]
+    assert biggest.total_kg == 10000
+    assert 34.85 <= biggest.center["lat"] <= 34.90
+    assert all(5 not in cluster.listing_ids for cluster in clusters)
+
+    alerts = matcher.cluster_alerts(clusters, radius_km=25)
+    assert len(alerts) == 1
+    assert "10000 kg" in alerts[0] and "25 km" in alerts[0]
+
+
+# --------------------------------------------------------------------------- #
+# CA-4: my matches
+# --------------------------------------------------------------------------- #
+def test_ca4_matches_are_sorted_and_never_leave_the_criteria(
+    client: TestClient,
+    supplier_headers: dict[str, str],
+    company_headers: dict[str, str],
+    supply_ref: dict[str, int],
+) -> None:
+    """CA-4: sorted by score, with distance and an explanation, nothing outside.
+
+    The company accepts date_palm_residue and manure, from 1000 kg, within
+    150 km of Biskra.
+    """
+    close_big = publish_listing(
+        client, supplier_headers, supply_ref["manure"], quantity_kg=12000, lat=34.86, lng=5.74
+    )
+    further_small = publish_listing(
+        client, supplier_headers, supply_ref["palm"], quantity_kg=4000, lat=35.0, lng=6.0
+    )
+    below_minimum = publish_listing(
+        client, supplier_headers, supply_ref["palm"], quantity_kg=500, lat=34.86, lng=5.74
+    )
+    too_far = publish_listing(
+        client,
+        supplier_headers,
+        supply_ref["manure"],
+        quantity_kg=9000,
+        wilaya="Tizi Ouzou",
+        lat=36.71,
+        lng=4.04,
+    )
+
+    response = client.get("/api/v1/matches", headers=company_headers)
+    assert response.status_code == 200, response.text
+    body = response.json()
+
+    assert [item["listing_id"] for item in body["items"]] == [
+        close_big["id"],
+        further_small["id"],
+    ]
+    assert below_minimum["id"] not in [item["listing_id"] for item in body["items"]]
+    assert too_far["id"] not in [item["listing_id"] for item in body["items"]]
+
+    scores = [item["score"] for item in body["items"]]
+    assert scores == sorted(scores, reverse=True)
+
+    best = body["items"][0]
+    assert best["distance_km"] is not None and best["distance_km"] < 5
+    assert best["est_transport_dzd"] > 0
+    assert set(best["breakdown"]) == {"type", "quantity", "distance", "timing"}
+    assert "Accepted category" in best["explanation"]
+    assert best["category"] == "manure"
+
+    assert body["criteria"]["min_qty_kg"] == 1000
+    assert body["criteria"]["max_distance_km"] == 150
+    assert sorted(body["criteria"]["accepted_categories"]) == ["date_palm_residue", "manure"]
+    assert body["parameters"]["weights"]
+    assert body["disclaimer"]
+
+
+def test_matches_are_empty_for_a_company_whose_criteria_match_nothing(
+    client: TestClient,
+    supplier_headers: dict[str, str],
+    supply_ref: dict[str, int],
+    auth_headers,
+) -> None:
+    """CA-4, the other way round: a category never accepted never appears."""
+    publish_listing(client, supplier_headers, supply_ref["palm"], quantity_kg=4000)
+    narrow = auth_headers(COMPANY_NARROW)
+    body = client.get("/api/v1/matches", headers=narrow).json()
+    assert body["items"] == []
+    assert body["total"] == 0
+    assert body["criteria"]["accepted_categories"] == ["manure"]
+
+
+def test_only_a_company_sees_its_matches(
+    client: TestClient, supplier_headers: dict[str, str]
+) -> None:
+    assert client.get("/api/v1/matches", headers=supplier_headers).status_code == 403
+    assert client.get("/api/v1/matches").status_code == 401
+
+
+def test_radar_clusters_open_listings(
+    client: TestClient,
+    supplier_headers: dict[str, str],
+    company_headers: dict[str, str],
+    supply_ref: dict[str, int],
+) -> None:
+    """RF-E7: nearby lots grouped, with the parameters that produced them."""
+    publish_listing(
+        client, supplier_headers, supply_ref["manure"], quantity_kg=6000, lat=34.85, lng=5.73
+    )
+    publish_listing(
+        client, supplier_headers, supply_ref["manure"], quantity_kg=4000, lat=34.90, lng=5.78
+    )
+    response = client.get("/api/v1/radar?radius_km=25", headers=company_headers)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert len(body["clusters"]) == 1
+    cluster = body["clusters"][0]
+    assert cluster["listings_count"] == 2
+    assert cluster["total_kg"] == 10000
+    assert cluster["category"] == "manure"
+    assert body["alerts"] and "Shared collection" in body["alerts"][0]
+    assert body["parameters"]["radius_km"] == 25
+
+
+def test_regional_resources_aggregate_by_wilaya_and_category(
+    client: TestClient,
+    supplier_headers: dict[str, str],
+    company_headers: dict[str, str],
+    supply_ref: dict[str, int],
+) -> None:
+    """RF-E8: SQL aggregation, with the note that it is not an estimate."""
+    publish_listing(client, supplier_headers, supply_ref["manure"], quantity_kg=6000)
+    publish_listing(client, supplier_headers, supply_ref["manure"], quantity_kg=4000)
+    publish_listing(
+        client,
+        supplier_headers,
+        supply_ref["palm"],
+        quantity_kg=1000,
+        wilaya="Tizi Ouzou",
+        lat=36.71,
+        lng=4.04,
+    )
+
+    body = client.get("/api/v1/resources/regional", headers=company_headers).json()
+    assert body["total_kg"] == 11000
+    rows = {(row["wilaya"], row["category"]): row for row in body["items"]}
+    assert rows[("Biskra", "manure")]["listings"] == 2
+    assert rows[("Biskra", "manure")]["total_kg"] == 10000
+    assert rows[("Tizi Ouzou", "date_palm_residue")]["total_kg"] == 1000
+    assert "not a regional production estimate" in body["note"]
+
+    filtered = client.get(
+        "/api/v1/resources/regional?category=manure", headers=company_headers
+    ).json()
+    assert [row["category"] for row in filtered["items"]] == ["manure"]
+
+
+# --------------------------------------------------------------------------- #
+# CA-5: accept an offer
+# --------------------------------------------------------------------------- #
+def test_ca5_accepting_an_offer_reserves_the_listing_and_rejects_the_others(
+    client: TestClient,
+    supplier_headers: dict[str, str],
+    company_headers: dict[str, str],
+    supply_ref: dict[str, int],
+    auth_headers,
+    db_session: Session,
+) -> None:
+    """CA-5 and business rule 13.1, in one transaction."""
+    listing = publish_listing(client, supplier_headers, supply_ref["palm"], quantity_kg=4000)
+    other_company = auth_headers(COMPANY_NARROW)
+
+    first = client.post(
+        "/api/v1/offers",
+        json={"listing_id": listing["id"], "price_per_kg_dzd": 7.5, "message": "Collecte lundi"},
+        headers=company_headers,
+    )
+    assert first.status_code == 201, first.text
+    assert first.json()["total_dzd"] == 30000  # 4000 kg x 7.5 DZD, server-side
+    assert first.json()["status"] == "pending"
+    assert first.json()["collection_status"] == "pending"
+
+    second = client.post(
+        "/api/v1/offers",
+        json={"listing_id": listing["id"], "price_per_kg_dzd": 6.0},
+        headers=other_company,
+    )
+    assert second.status_code == 201
+
+    accepted = client.patch(
+        f"/api/v1/offers/{first.json()['id']}/accept", headers=supplier_headers
+    )
+    assert accepted.status_code == 200, accepted.text
+    assert accepted.json()["status"] == "accepted"
+    assert accepted.json()["collection_status"] == "pending"
+
+    reserved = client.get(f"/api/v1/waste/{listing['id']}", headers=supplier_headers).json()
+    assert reserved["status"] == "reserved"
+
+    loser = db_session.get(PurchaseOffer, second.json()["id"])
+    db_session.refresh(loser)
+    assert loser.status.value == "rejected"
+
+    # The listing no longer accepts offers, and the losing offer is final.
+    late = client.post(
+        "/api/v1/offers",
+        json={"listing_id": listing["id"], "price_per_kg_dzd": 9.0},
+        headers=other_company,
+    )
+    assert late.status_code == 409
+    assert late.json()["code"] == "LISTING_NOT_OPEN"
+
+    second_accept = client.patch(
+        f"/api/v1/offers/{second.json()['id']}/accept", headers=supplier_headers
+    )
+    assert second_accept.status_code == 409
+    assert second_accept.json()["code"] == "INVALID_OFFER_TRANSITION"
+
+    withdrawn = client.patch(
+        f"/api/v1/offers/{first.json()['id']}/withdraw", headers=company_headers
+    )
+    assert withdrawn.status_code == 409
+
+
+def test_one_active_offer_per_company_and_listing(
+    client: TestClient,
+    supplier_headers: dict[str, str],
+    company_headers: dict[str, str],
+    supply_ref: dict[str, int],
+) -> None:
+    """Business rule 13.2, with withdrawal as the way out."""
+    listing = publish_listing(client, supplier_headers, supply_ref["palm"])
+    body = {"listing_id": listing["id"], "price_per_kg_dzd": 7.0}
+
+    first = client.post("/api/v1/offers", json=body, headers=company_headers)
+    assert first.status_code == 201
+
+    duplicate = client.post("/api/v1/offers", json=body, headers=company_headers)
+    assert duplicate.status_code == 409
+    assert duplicate.json()["code"] == "OFFER_ALREADY_SENT"
+
+    assert client.patch(
+        f"/api/v1/offers/{first.json()['id']}/withdraw", headers=company_headers
+    ).status_code == 200
+    assert client.post("/api/v1/offers", json=body, headers=company_headers).status_code == 201
+
+
+def test_offers_are_answered_only_by_the_two_sides(
+    client: TestClient,
+    supplier_headers: dict[str, str],
+    company_headers: dict[str, str],
+    supply_ref: dict[str, int],
+    auth_headers,
+) -> None:
+    listing = publish_listing(client, supplier_headers, supply_ref["palm"])
+    offer = client.post(
+        "/api/v1/offers",
+        json={"listing_id": listing["id"], "price_per_kg_dzd": 7.0},
+        headers=company_headers,
+    ).json()
+
+    # The company that sent it cannot accept it on the farmer's behalf.
+    assert client.patch(
+        f"/api/v1/offers/{offer['id']}/accept", headers=company_headers
+    ).status_code == 403
+    # Another farmer cannot either.
+    assert client.patch(
+        f"/api/v1/offers/{offer['id']}/reject", headers=auth_headers(SUPPLIER_B)
+    ).status_code == 403
+    # And the farmer cannot withdraw the company's offer.
+    assert client.patch(
+        f"/api/v1/offers/{offer['id']}/withdraw", headers=supplier_headers
+    ).status_code == 403
+    assert client.patch("/api/v1/offers/9999/accept", headers=supplier_headers).status_code == 404
+
+    refused = client.patch(f"/api/v1/offers/{offer['id']}/reject", headers=supplier_headers)
+    assert refused.status_code == 200
+    assert refused.json()["status"] == "rejected"
+
+
+def test_offers_mine_shows_sent_or_received(
+    client: TestClient,
+    supplier_headers: dict[str, str],
+    company_headers: dict[str, str],
+    supply_ref: dict[str, int],
+    auth_headers,
+) -> None:
+    listing = publish_listing(client, supplier_headers, supply_ref["palm"])
+    offer = client.post(
+        "/api/v1/offers",
+        json={"listing_id": listing["id"], "price_per_kg_dzd": 7.0},
+        headers=company_headers,
+    ).json()
+
+    sent = client.get("/api/v1/offers/mine", headers=company_headers).json()
+    assert [item["id"] for item in sent["items"]] == [offer["id"]]
+    assert sent["items"][0]["listing"]["category"] == "date_palm_residue"
+
+    received = client.get("/api/v1/offers/mine", headers=supplier_headers).json()
+    assert [item["id"] for item in received["items"]] == [offer["id"]]
+
+    # Another company sees none of it.
+    assert client.get("/api/v1/offers/mine", headers=auth_headers(COMPANY_NARROW)).json()[
+        "total"
+    ] == 0
+
+
+def test_collection_moves_forward_only_and_collects_the_listing(
+    client: TestClient,
+    supplier_headers: dict[str, str],
+    company_headers: dict[str, str],
+    supply_ref: dict[str, int],
+    auth_headers,
+) -> None:
+    """Business rule 13.3, and the listing's own status at the end."""
+    listing = publish_listing(client, supplier_headers, supply_ref["palm"])
+    offer = client.post(
+        "/api/v1/offers",
+        json={"listing_id": listing["id"], "price_per_kg_dzd": 7.0},
+        headers=company_headers,
+    ).json()
+    url = f"/api/v1/offers/{offer['id']}/collection"
+
+    too_early = client.patch(url, json={"collection_status": "scheduled"}, headers=company_headers)
+    assert too_early.status_code == 409
+    assert too_early.json()["code"] == "OFFER_NOT_ACCEPTED"
+
+    client.patch(f"/api/v1/offers/{offer['id']}/accept", headers=supplier_headers)
+
+    scheduled = client.patch(
+        url, json={"collection_status": "scheduled"}, headers=company_headers
+    )
+    assert scheduled.status_code == 200
+    assert scheduled.json()["collection_status"] == "scheduled"
+
+    # A third party is not part of this collection.
+    assert client.patch(
+        url, json={"collection_status": "collected"}, headers=auth_headers(COMPANY_NARROW)
+    ).status_code == 403
+
+    collected = client.patch(
+        url, json={"collection_status": "collected"}, headers=supplier_headers
+    )
+    assert collected.status_code == 200
+    assert collected.json()["collected_at"] is not None
+    assert collected.json()["listing"]["status"] == "collected"
+
+    backwards = client.patch(url, json={"collection_status": "scheduled"}, headers=company_headers)
+    assert backwards.status_code == 409
+    assert backwards.json()["code"] == "INVALID_COLLECTION_TRANSITION"
+
+
+def test_a_collected_transaction_without_a_batch_has_no_impact_report(
+    client: TestClient,
+    supplier_headers: dict[str, str],
+    company_headers: dict[str, str],
+    supply_ref: dict[str, int],
+) -> None:
+    """Business rule 13.11 needs both halves: collected is not enough."""
+    deal = sell_waste_to_company(
+        client, supplier_headers, company_headers, supply_ref["palm"], quantity_kg=3000
+    )
+    report = client.get(f"/api/v1/impact/offers/{deal['offer_id']}", headers=company_headers)
+    assert report.status_code == 409
+    assert report.json()["code"] == "TRANSACTION_NOT_COMPLETED"
+
+
+# --------------------------------------------------------------------------- #
+# Administration (SRS 10.9)
+# --------------------------------------------------------------------------- #
+def test_admin_lists_and_filters_users(
+    client: TestClient,
+    supplier_headers: dict[str, str],
+    company_headers: dict[str, str],
+    db_session: Session,
+    auth_headers,
+) -> None:
+    admin_headers = _make_admin(client, db_session, auth_headers)
+
+    everyone = client.get("/api/v1/admin/users", headers=admin_headers)
+    assert everyone.status_code == 200
+    assert everyone.json()["total"] == 3
+    assert set(everyone.json()) == {"items", "total", "page", "page_size"}
+
+    suppliers = client.get("/api/v1/admin/users?role=supplier", headers=admin_headers).json()
+    assert [item["role"] for item in suppliers["items"]] == ["supplier"]
+    assert suppliers["items"][0]["wilaya"] == "Biskra"
+
+    searched = client.get("/api/v1/admin/users?q=compost", headers=admin_headers).json()
+    assert searched["total"] == 1
+    assert searched["items"][0]["role"] == "company"
+
+    assert client.get("/api/v1/admin/users", headers=company_headers).status_code == 403
+
+
+def test_admin_suspends_an_account_but_not_their_own(
+    client: TestClient,
+    supplier_headers: dict[str, str],
+    db_session: Session,
+    auth_headers,
+) -> None:
+    """RF-A2: a suspended account keeps its data and can no longer act."""
+    admin_headers = _make_admin(client, db_session, auth_headers)
+    supplier = db_session.execute(
+        select(User).where(User.role == UserRole.supplier)
+    ).scalar_one()
+
+    suspended = client.patch(
+        f"/api/v1/admin/users/{supplier.id}/active",
+        json={"is_active": False},
+        headers=admin_headers,
+    )
+    assert suspended.status_code == 200
+    assert suspended.json()["is_active"] is False
+
+    blocked = client.get("/api/v1/waste/mine", headers=supplier_headers)
+    assert blocked.status_code == 403
+    assert blocked.json()["code"] == "ACCOUNT_SUSPENDED"
+
+    back = client.patch(
+        f"/api/v1/admin/users/{supplier.id}/active",
+        json={"is_active": True},
+        headers=admin_headers,
+    )
+    assert back.status_code == 200
+    assert client.get("/api/v1/waste/mine", headers=supplier_headers).status_code == 200
+
+    admin = db_session.execute(select(User).where(User.role == UserRole.admin)).scalar_one()
+    own = client.patch(
+        f"/api/v1/admin/users/{admin.id}/active",
+        json={"is_active": False},
+        headers=admin_headers,
+    )
+    assert own.status_code == 409
+
+    missing = client.patch(
+        "/api/v1/admin/users/00000000-0000-0000-0000-000000000000/active",
+        json={"is_active": False},
+        headers=admin_headers,
+    )
+    assert missing.status_code == 404
+
+
+def test_admin_stats_count_the_platform(
+    client: TestClient,
+    supplier_headers: dict[str, str],
+    company_headers: dict[str, str],
+    supply_ref: dict[str, int],
+    db_session: Session,
+    auth_headers,
+) -> None:
+    """RF-A3: every figure aggregated in SQL, with its caveat."""
+    admin_headers = _make_admin(client, db_session, auth_headers)
+    sell_waste_to_company(
+        client, supplier_headers, company_headers, supply_ref["palm"], quantity_kg=4000
+    )
+    publish_listing(client, supplier_headers, supply_ref["manure"], quantity_kg=1000)
+
+    body = client.get("/api/v1/admin/stats", headers=admin_headers).json()
+    assert body["users"]["supplier"] == 1
+    assert body["users"]["company"] == 1
+    assert body["users"]["total"] == 3
+    assert body["users"]["suspended"] == 0
+    assert body["listings"]["total"] == 2
+    assert body["listings"]["collected"] == 1
+    assert body["listings"]["kg_published"] == 5000
+    assert body["offers"]["accepted"] == 1
+    assert body["offers"]["collected"] == 1
+    assert body["products"] == {"total": 0, "lab_verified": 0, "lab_pending": 0}
+    assert body["waste_kg"] == {"valorised": 0.0, "diverted": 0.0}
+    assert "impact reports" in body["note"]
+
+    assert client.get("/api/v1/admin/stats", headers=company_headers).status_code == 403
+
+
+def test_the_listing_model_rejects_a_non_positive_quantity(db_session: Session) -> None:
+    """The check constraint backs up the API's own validation."""
+    from sqlalchemy.exc import IntegrityError
+
+    supplier = User(
+        email="direct@example.dz",
+        password_hash="x",
+        full_name="Direct",
+        role=UserRole.supplier,
+    )
+    db_session.add(supplier)
+    db_session.commit()
+
+    db_session.add(
+        WasteListing(
+            supplier_user_id=supplier.id,
+            category_id=db_session.execute(select(WasteCategory.id)).scalars().first(),
+            quantity_kg=0,
+            price_per_kg_dzd=5,
+            status=ListingStatus.open,
+        )
+    )
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+    db_session.rollback()
+
+
+# --------------------------------------------------------------------------- #
+# The origin reaches the public passport (SRS 12, rule 13.11)
+# --------------------------------------------------------------------------- #
+def test_the_bought_listing_gives_the_passport_its_origin_wilaya(
+    client: TestClient,
+    supplier_headers: dict[str, str],
+    company_headers: dict[str, str],
+    supply_ref: dict[str, int],
+    local_storage: None,
+) -> None:
+    """The listing's wilaya travels with the material, and no farmer is named.
+
+    The passport's origin stage can only show a wilaya because `POST /batches`
+    copies it from the purchased listing into `batch_inputs.origin_wilaya_id`.
+    """
+    deal = sell_waste_to_company(
+        client, supplier_headers, company_headers, supply_ref["palm"], quantity_kg=4000
+    )
+    batch = client.post(
+        "/api/v1/batches",
+        json={
+            "process_type": "composting",
+            "inputs": [
+                {
+                    "category_id": supply_ref["palm"],
+                    "quantity_kg": 4000,
+                    "listing_id": deal["listing_id"],
+                }
+            ],
+        },
+        headers=company_headers,
+    )
+    assert batch.status_code == 201, batch.text
+    batch_id = batch.json()["id"]
+
+    for step in ("in_progress", "completed"):
+        moved = client.patch(
+            f"/api/v1/batches/{batch_id}/status",
+            json={"status": step},
+            headers=company_headers,
+        )
+        assert moved.status_code == 200, moved.text
+
+    product = client.post(
+        "/api/v1/products",
+        data={
+            "batch_id": str(batch_id),
+            "name": "Compost de Biskra lot 1",
+            "product_class": "compost",
+            "price_per_kg_dzd": "45",
+            "stock_kg": "8000",
+            "n_pct": "1.4",
+            "p_pct": "0.6",
+            "k_pct": "1.1",
+            "organic_matter_pct": "38",
+            "ph": "7.6",
+            "ec_ds_m": "3.1",
+            "lab_name": "Laboratoire exemple",
+        },
+        files={"lab_report": ("analyse.pdf", b"%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n",
+                             "application/pdf")},
+        headers=company_headers,
+    )
+    assert product.status_code == 201, product.text
+
+    # The passport is public: no token at all.
+    passport = client.get(f"/api/v1/passport/{product.json()['passport_slug']}")
+    assert passport.status_code == 200, passport.text
+    body = passport.json()
+
+    assert [row["wilaya"] for row in body["origin"]] == ["Biskra"]
+    assert [row["category"] for row in body["origin"]] == ["date_palm_residue"]
+    assert [row["supplier"] for row in body["collection"]] == ["masked"]
+    assert body["collection"][0]["quantity_kg"] == 4000
+
+    # No personal data anywhere in the passport (SRS 12).
+    text = passport.text.lower()
+    assert SUPPLIER["email"].lower() not in text
+    assert SUPPLIER["full_name"].lower() not in text
