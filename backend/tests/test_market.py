@@ -9,10 +9,9 @@ Acceptance criteria of SRS v2.0 section 17 covered here:
     CA-12 impact report           -> quantities, transport, assumption notes
     CA-13 passport via QR         -> DZ-YYYY-NNN, the five stages, lab status
 
-CA-12's HTTP route and every test of business rule 13.4 depend on the supply
-stream's `waste_listings` / `purchase_offers` tables (teammate, not written
-yet). Those are skipped with a reason; the calculations behind them are tested
-directly as pure functions.
+CA-12 and business rule 13.4 need the supply stream's `waste_listings` and
+`purchase_offers` tables; now that they exist, both are tested end to end, with
+the chain helpers of tests/test_supply.py.
 """
 
 from __future__ import annotations
@@ -51,16 +50,6 @@ COMPANY_B = {
         "capacity_kg_month": 5000,
     },
 }
-
-SUPPLY_TABLES_MISSING = (
-    "needs the supply stream's waste_listings / purchase_offers tables "
-    "(teammate's models/supply.py, not written yet)"
-)
-
-
-def supply_tables_exist() -> bool:
-    return "purchase_offers" in Base.metadata.tables and "waste_listings" in Base.metadata.tables
-
 
 # --------------------------------------------------------------------------- #
 # Fixtures: market-side reference data (the conftest fixture seeds core only)
@@ -439,27 +428,49 @@ def test_batch_status_is_forward_only(
     assert back.status_code == 409
 
 
-def test_batch_with_a_listing_is_refused_until_offers_exist(
-    client: TestClient, company_headers: dict[str, str], market_ref: dict[str, int]
+def test_batch_input_requires_an_accepted_offer(
+    client: TestClient,
+    company_headers: dict[str, str],
+    market_ref: dict[str, int],
+    auth_headers,
 ) -> None:
-    """Business rule 13.4: unverifiable purchase must not become a batch input."""
-    response = client.post(
-        "/api/v1/batches",
-        json={
-            "process_type": "composting",
-            "inputs": [
-                {"category_id": market_ref["verified"], "quantity_kg": 500, "listing_id": 12}
-            ],
-        },
-        headers=company_headers,
-    )
-    assert response.status_code == 409
-    assert response.json()["code"] == "LISTING_NOT_PURCHASED"
-    if supply_tables_exist():
-        pytest.skip(
-            "supply tables now exist: extend this test with an accepted offer "
-            "and assert the batch is created"
+    """Business rule 13.4: only bought material can be a listing-linked input."""
+    from tests.conftest import SUPPLIER
+    from tests.test_supply import publish_listing, sell_waste_to_company
+
+    supplier_headers = auth_headers(SUPPLIER)
+
+    def post_batch(listing_id: int, quantity_kg: float = 2000):
+        return client.post(
+            "/api/v1/batches",
+            json={
+                "process_type": "composting",
+                "inputs": [
+                    {
+                        "category_id": market_ref["palm"],
+                        "quantity_kg": quantity_kg,
+                        "listing_id": listing_id,
+                    }
+                ],
+            },
+            headers=company_headers,
         )
+
+    assert post_batch(9999).status_code == 404
+
+    not_bought = publish_listing(client, supplier_headers, market_ref["palm"], quantity_kg=2000)
+    refused = post_batch(not_bought["id"])
+    assert refused.status_code == 409
+    assert refused.json()["code"] == "LISTING_NOT_PURCHASED"
+
+    deal = sell_waste_to_company(
+        client, supplier_headers, company_headers, market_ref["palm"], quantity_kg=3000
+    )
+    accepted = post_batch(deal["listing_id"], quantity_kg=3000)
+    assert accepted.status_code == 201, accepted.text
+    created = accepted.json()
+    assert created["batch_code"].startswith("DZ-")
+    assert created["inputs"][0]["manual_entry"] is False
 
 
 def test_batch_code_generator_is_sequential_per_year(db_session: Session) -> None:
@@ -1569,31 +1580,71 @@ def _store_impact(
 def test_impact_offer_report_is_409_until_a_transaction_is_recorded(
     client: TestClient, company_headers: dict[str, str]
 ) -> None:
-    """Business rule 11, and the dependency on the supply stream."""
+    """Business rule 11: no report before the transaction is complete."""
     response = client.get("/api/v1/impact/offers/31", headers=company_headers)
     assert response.status_code == 409
     assert response.json()["code"] == "TRANSACTION_NOT_COMPLETED"
-    if supply_tables_exist():
-        pytest.skip(
-            "supply tables now exist: extend this test with a collected offer, call "
-            "build_impact_record() from the collection endpoint and assert a 200 here"
-        )
-    assert "supply stream" in response.json()["detail"]
+    assert "13.11" in response.json()["detail"]
 
 
-@pytest.mark.skipif(
-    not supply_tables_exist(),
-    reason=f"CA-12 end to end {SUPPLY_TABLES_MISSING}; the calculation is covered by the "
-    "pure-function tests above and the stored report by test_impact_report_is_served_to_its_actors",
-)
-def test_ca12_impact_report_end_to_end() -> None:  # pragma: no cover - waiting on the supply stream
+def test_ca12_impact_report_end_to_end(
+    client: TestClient,
+    company_headers: dict[str, str],
+    market_ref: dict[str, int],
+    auth_headers,
+) -> None:
     """CA-12: complete a transaction, then open its impact report.
 
-    TODO(supply): accept an offer, mark the collection collected, use the
-    listing in a batch, then assert GET /impact/offers/{id} returns the
-    quantities, the transport line and the assumption notes.
+    The full chain: listing, offer, acceptance, collection, then a batch using
+    that listing. The collection is `collected` first, so the batch is the
+    second of the two events of business rule 13.11 and builds the report.
     """
-    raise AssertionError("to be written once waste_listings and purchase_offers exist")
+    from tests.conftest import SUPPLIER
+    from tests.test_supply import sell_waste_to_company
+
+    supplier_headers = auth_headers(SUPPLIER)
+    deal = sell_waste_to_company(
+        client,
+        supplier_headers,
+        company_headers,
+        market_ref["palm"],
+        quantity_kg=4000,
+        disposal_method="burned",
+    )
+
+    batch = client.post(
+        "/api/v1/batches",
+        json={
+            "process_type": "composting",
+            "inputs": [
+                {
+                    "category_id": market_ref["palm"],
+                    "quantity_kg": 4000,
+                    "listing_id": deal["listing_id"],
+                }
+            ],
+        },
+        headers=company_headers,
+    )
+    assert batch.status_code == 201, batch.text
+
+    report = client.get(f"/api/v1/impact/offers/{deal['offer_id']}", headers=company_headers)
+    assert report.status_code == 200, report.text
+    body = report.json()
+
+    assert body["offer_id"] == deal["offer_id"]
+    assert body["batch_code"] == batch.json()["batch_code"]
+    assert body["waste_valorised_kg"] == 4000
+    assert body["waste_diverted_kg"] == 4000
+    assert body["disposal_method_declared"] == "burned"
+    assert body["transport"]["distance_km"] > 0
+    assert body["transport"]["co2e_kg"] > 0
+    # No verified composition yet: no substitution claim (SRS 14).
+    assert body["fertilizer_substitution"] is None
+
+    lines = (body.get("assumptions") or []) + (body.get("notes") or [])
+    assert any("declared by the farmer" in line for line in lines)
+    assert any("Indicative" in line for line in lines)
 
 
 def test_impact_report_is_served_to_its_actors(
