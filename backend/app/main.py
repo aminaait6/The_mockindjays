@@ -15,13 +15,16 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import settings
 from app.core.errors import ErrorCode, default_code_for_status, error_body
 from app.db.base import init_db
+from app.services import storage
 from app.routers import (
     admin,
+    assistant,
     auth,
     batches,
     impact,
@@ -127,8 +130,32 @@ app.include_router(orders.router, prefix=settings.API_V1_PREFIX)
 app.include_router(soil.router, prefix=settings.API_V1_PREFIX)
 app.include_router(impact.router, prefix=settings.API_V1_PREFIX)
 app.include_router(passport.router, prefix=settings.API_V1_PREFIX)
+# The chat assistant: its tools call the services above, never the DB directly.
+app.include_router(assistant.router, prefix=settings.API_V1_PREFIX)
 # Administration.
 app.include_router(admin.router, prefix=settings.API_V1_PREFIX)
+
+
+# --------------------------------------------------------------------------- #
+# Listing photos on the local fallback.
+#
+# `storage.signed_url()` returns a Supabase signed URL when Supabase is
+# configured, and a plain `/uploads/<bucket>/<path>` otherwise. Without this
+# mount nothing serves that path, so every listing photo 404s and the frontend
+# shows a placeholder where the farmer's photo should be.
+#
+# Only the `listings` bucket is mounted. Laboratory reports live next to it
+# under backend/uploads/lab-reports/ and stay unreachable over HTTP: they are
+# evidence an administrator reviews, not public files.
+# --------------------------------------------------------------------------- #
+if not storage.using_supabase():
+    listings_root = storage.LOCAL_ROOT / storage.BUCKET_LISTINGS
+    listings_root.mkdir(parents=True, exist_ok=True)
+    app.mount(
+        f"/uploads/{storage.BUCKET_LISTINGS}",
+        StaticFiles(directory=listings_root),
+        name="listing-photos",
+    )
 
 
 @app.get("/health", tags=["system"])

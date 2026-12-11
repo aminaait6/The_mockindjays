@@ -35,7 +35,7 @@ from tests.conftest import COMPANY, SUPPLIER
 SUPPLIER_B = {
     "email": "deuxieme@example.dz",
     "password": "motdepasse123",
-    "role": "supplier",
+    "role": "farmer",
     "full_name": "Hocine Ait",
     "wilaya": "Tizi Ouzou",
     "lat": 36.71,
@@ -130,7 +130,7 @@ def _make_admin(client: TestClient, db_session: Session, auth_headers) -> dict[s
     body = {
         "email": "admin@ghalla.dz",
         "password": "motdepasse123",
-        "role": "buyer",
+        "role": "farmer",
         "full_name": "Admin GHALLA",
         "wilaya": "Biskra",
     }
@@ -822,7 +822,7 @@ def test_ca4_matches_are_sorted_and_never_leave_the_criteria(
     assert best["distance_km"] is not None and best["distance_km"] < 5
     assert best["est_transport_dzd"] > 0
     assert set(best["breakdown"]) == {"type", "quantity", "distance", "timing"}
-    assert "Accepted category" in best["explanation"]
+    assert "Catégorie acceptée" in best["explanation"]
     assert best["category"] == "manure"
 
     assert body["criteria"]["min_qty_kg"] == 1000
@@ -875,7 +875,7 @@ def test_radar_clusters_open_listings(
     assert cluster["listings_count"] == 2
     assert cluster["total_kg"] == 10000
     assert cluster["category"] == "manure"
-    assert body["alerts"] and "Shared collection" in body["alerts"][0]
+    assert body["alerts"] and "Collecte groupée" in body["alerts"][0]
     assert body["parameters"]["radius_km"] == 25
 
 
@@ -1139,9 +1139,9 @@ def test_admin_lists_and_filters_users(
     assert everyone.json()["total"] == 3
     assert set(everyone.json()) == {"items", "total", "page", "page_size"}
 
-    suppliers = client.get("/api/v1/admin/users?role=supplier", headers=admin_headers).json()
-    assert [item["role"] for item in suppliers["items"]] == ["supplier"]
-    assert suppliers["items"][0]["wilaya"] == "Biskra"
+    farmers = client.get("/api/v1/admin/users?role=farmer", headers=admin_headers).json()
+    assert [item["role"] for item in farmers["items"]] == ["farmer"]
+    assert farmers["items"][0]["wilaya"] == "Biskra"
 
     searched = client.get("/api/v1/admin/users?q=compost", headers=admin_headers).json()
     assert searched["total"] == 1
@@ -1159,7 +1159,8 @@ def test_admin_suspends_an_account_but_not_their_own(
     """RF-A2: a suspended account keeps its data and can no longer act."""
     admin_headers = _make_admin(client, db_session, auth_headers)
     supplier = db_session.execute(
-        select(User).where(User.role == UserRole.supplier)
+        # By email, not by role: every farm in this suite is a `farmer` now.
+        select(User).where(User.email == SUPPLIER["email"].lower())
     ).scalar_one()
 
     suspended = client.patch(
@@ -1214,7 +1215,7 @@ def test_admin_stats_count_the_platform(
     publish_listing(client, supplier_headers, supply_ref["manure"], quantity_kg=1000)
 
     body = client.get("/api/v1/admin/stats", headers=admin_headers).json()
-    assert body["users"]["supplier"] == 1
+    assert body["users"]["farmer"] == 1
     assert body["users"]["company"] == 1
     assert body["users"]["total"] == 3
     assert body["users"]["suspended"] == 0
@@ -1238,7 +1239,7 @@ def test_the_listing_model_rejects_a_non_positive_quantity(db_session: Session) 
         email="direct@example.dz",
         password_hash="x",
         full_name="Direct",
-        role=UserRole.supplier,
+        role=UserRole.farmer,
     )
     db_session.add(supplier)
     db_session.commit()
@@ -1404,7 +1405,7 @@ def test_verifying_the_lab_report_fills_the_impact_substitution(
     url = f"/api/v1/impact/offers/{deal['offer_id']}"
     before = client.get(url, headers=company_headers).json()
     assert before["fertilizer_substitution"] is None
-    assert any("composition not verified" in line for line in before["notes"])
+    assert any("composition non vérifiée" in line for line in before["notes"])
 
     verified = client.patch(
         f"/api/v1/admin/products/{product_id}/verify-lab",
@@ -1421,7 +1422,7 @@ def test_verifying_the_lab_report_fills_the_impact_substitution(
     assert substitution["n_kg"] == 30.0  # 2000 kg x 1.5 %
     assert substitution["p_kg"] == 12.0  # 2000 kg x 0.6 %
     assert substitution["k_kg"] == 20.0  # 2000 kg x 1.0 %
-    assert "Not an application dose" in substitution["basis"]
+    assert "pas une dose d'application" in substitution["basis"]
     # The rest of the report is unchanged.
     assert after["waste_valorised_kg"] == before["waste_valorised_kg"]
     assert after["transport"]["co2e_kg"] == before["transport"]["co2e_kg"]

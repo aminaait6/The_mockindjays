@@ -61,7 +61,8 @@ def test_api_error_defaults_its_code() -> None:
 # --------------------------------------------------------------------------- #
 
 EXPECTED_ENUMS = {
-    "UserRole": ["supplier", "company", "buyer", "admin"],
+    # One farmer role, not a supplier and a buyer: see docs/decisions.md.
+    "UserRole": ["farmer", "company", "admin"],
     "ListingStatus": ["open", "reserved", "collected", "closed"],
     "OfferStatus": ["pending", "accepted", "rejected", "withdrawn"],
     "CollectionStatus": ["pending", "scheduled", "collected"],
@@ -82,7 +83,7 @@ def test_enum_values_match_the_spec(name: str, values: list[str]) -> None:
 
 def test_admin_is_not_a_self_service_role() -> None:
     assert enums.UserRole.admin not in enums.SELF_SERVICE_ROLES
-    assert len(enums.SELF_SERVICE_ROLES) == 3
+    assert len(enums.SELF_SERVICE_ROLES) == 2
 
 
 def test_status_transitions_are_forward_only() -> None:

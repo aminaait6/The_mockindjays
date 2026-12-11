@@ -20,17 +20,17 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 #: Shown on every planner result (SRS 10.10).
-DISCLAIMER = "Indicative. Laboratory validation required."
+DISCLAIMER = "Indicatif. Validation en laboratoire requise."
 
 #: Warning strings, worded as in SRS 10.10 so the frontend can match on them.
-W_CN_OUT_OF_RANGE = "C/N outside target range"
-W_MOISTURE_OUT_OF_RANGE = "Moisture outside target range"
-W_UNVERIFIED_REFERENCE = "Unverified reference data: analysis required"
+W_CN_OUT_OF_RANGE = "Rapport C/N hors de la plage cible"
+W_MOISTURE_OUT_OF_RANGE = "Humidité hors de la plage cible"
+W_UNVERIFIED_REFERENCE = "Données de référence non vérifiées : analyse requise"
 W_BLOCKED = (
-    "Human verification required: material marked unknown or with visible contamination "
-    "(business rule 6)"
+    "Vérification humaine requise : matière marquée inconnue ou avec contamination "
+    "visible (règle métier 6)"
 )
-W_NO_TARGETS = "No target range recorded for this process: analysis required"
+W_NO_TARGETS = "Aucune plage cible enregistrée pour ce procédé : analyse requise"
 
 #: A category code meaning "the photo could not classify this" (IA-1).
 UNKNOWN_CATEGORY_CODE = "unknown"
@@ -223,21 +223,25 @@ def _round_to_10(value: float) -> int:
 def assumptions_for(inputs: list[MixInput], targets: Targets | None) -> list[str]:
     """The assumptions behind the numbers, shown with every result (SRS 6)."""
     notes = [
-        "C/N of the mix computed as Sum(m) / Sum(m / C-N) (mass-weighted harmonic mean), "
-        "assuming a comparable carbon content per kg across materials.",
-        "Each material's C/N is the midpoint of its reference range; a laboratory analysis "
-        "of the real lot prevails.",
-        "Moisture of the mix is the mass-weighted mean of the declared or reference values.",
+        "Le C/N du melange est calcule par Somme(m) / Somme(m / C-N) (moyenne harmonique "
+        "ponderee par la masse), en supposant une teneur en carbone par kg comparable entre "
+        "les matieres.",
+        "Le C/N de chaque matiere est le milieu de sa plage de reference ; une analyse de "
+        "laboratoire du lot reel prevaut.",
+        "L'humidite du melange est la moyenne ponderee par la masse des valeurs declarees ou "
+        "de reference.",
     ]
     unverified = sorted({item.ref.code for item in inputs if not item.ref.verified})
     if unverified:
         notes.append(
-            "Unverified reference data for: " + ", ".join(unverified) + " (shown as indicative)."
+            "Données de référence non vérifiées pour : "
+            + ", ".join(unverified)
+            + " (affichees comme indicatives)."
         )
     if targets is not None and not targets.verified:
         notes.append(
-            f"Target ranges for '{targets.process_type}' are unverified "
-            f"(source: {targets.source or 'to be provided'})."
+            f"Les plages cibles du procédé '{targets.process_type}' ne sont pas vérifiées "
+            f"(source : {targets.source or 'a fournir'})."
         )
     return notes
 

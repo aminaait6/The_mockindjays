@@ -35,12 +35,14 @@ router = APIRouter(prefix="/passport", tags=["passport"])
 #: What the supplier field shows: a name is never published (SRS 12.2).
 MASKED_SUPPLIER = "masked"
 
-NOTE_MASKED = "Supplier names are masked: this page carries no personal data."
+NOTE_MASKED = (
+    "Les noms des fournisseurs sont masqués : cette page ne porte aucune donnée personnelle."
+)
 NOTE_LAB_UNVERIFIED = (
-    "Laboratory report not verified: the composition is declared by the company."
+    "PV de laboratoire non vérifié : la composition est déclarée par l'entreprise."
 )
 NOTE_ORIGIN_UNKNOWN = (
-    "Origin wilaya not available for material entered manually by the company."
+    "Wilaya d'origine indisponible pour une matière saisie manuellement par l'entreprise."
 )
 
 
@@ -51,7 +53,7 @@ def get_passport(slug: str, db: Session = Depends(get_db)) -> PassportOut:
         select(FertilizerProduct).where(FertilizerProduct.passport_slug == slug)
     ).scalar_one_or_none()
     if product is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Unknown passport", code=ErrorCode.NOT_FOUND)
+        raise ApiError(status.HTTP_404_NOT_FOUND, "Passeport inconnu", code=ErrorCode.NOT_FOUND)
 
     batch = product.batch
     notes = [NOTE_MASKED]

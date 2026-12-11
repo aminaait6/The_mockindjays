@@ -132,3 +132,23 @@ never a dose. Every recommendation carries the flag
 Source to obtain: per-crop salinity tolerance and nutrient needs by stage
 (SRS section 19). Once sourced, move them into a `crop_profiles` table with
 `source` and `verified` columns, like every other reference table.
+
+### Product recipes - `product_recipes` (seeded by `seed/seed_market.py`)
+
+Which waste categories make a product, and in what share. Read by the
+assistant's `list_product_types` and `plan_sourcing` tools only.
+
+| Product | Inputs | Status |
+| --- | --- | --- |
+| `palm_manure_compost` | `date_palm_residue` 65 % + `manure` 35 % | unverified |
+| `olive_manure_compost` | `olive_pomace` 70 % + `manure` 30 % | unverified |
+| `straw_manure_compost` | `cereal_straw` 60 % + `manure` 40 % | unverified |
+
+**The shares are placeholders.** They are plausible compost ratios, not
+sourced ones, so every row is seeded `verified=false` and every sourcing plan
+built on them is labelled "indicatif" in the interface. A product with no row
+here gets no plan at all: the assistant refuses rather than invent a ratio.
+
+Source to obtain: C/N-balanced mix ratios per feedstock pair for Algerian
+conditions. Once sourced, set `source` to the citation and `verified=true`,
+which removes the warning from the plan without any code change.

@@ -29,18 +29,23 @@ class StrEnum(str, enum.Enum):
 
 
 class UserRole(StrEnum):
-    """Who the user is in the circular loop (SRS 4 "Actors and roles")."""
+    """Who the user is in the circular loop (SRS 4 "Actors and roles").
 
-    supplier = "supplier"  # farmer who sells agricultural waste
-    company = "company"    # company that processes waste into a product
-    buyer = "buyer"        # farmer who buys the finished product
-    admin = "admin"        # platform administrator (never self-registered)
+    Deliberate departure from SRS v2.0, which has a `supplier` and a `buyer`:
+    both are farmers, and on the ground they are the same person. A farm that
+    sells its date palm fronds in March is a farm that buys compost in
+    October, and making it hold two accounts to do so was the single largest
+    piece of friction in the product. So there is one `farmer` role that does
+    both. See docs/decisions.md.
+    """
+
+    farmer = "farmer"    # farm: sells its agricultural waste and buys fertilizer
+    company = "company"  # company that processes waste into a product
+    admin = "admin"      # platform administrator (never self-registered)
 
 
 #: Roles a visitor may pick at registration. RF-T1: "role choice (except admin)".
-SELF_SERVICE_ROLES: frozenset[UserRole] = frozenset(
-    {UserRole.supplier, UserRole.company, UserRole.buyer}
-)
+SELF_SERVICE_ROLES: frozenset[UserRole] = frozenset({UserRole.farmer, UserRole.company})
 
 
 class ListingStatus(StrEnum):

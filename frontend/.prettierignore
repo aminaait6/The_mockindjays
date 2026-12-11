@@ -1,0 +1,11 @@
+node_modules
+dist
+.output
+.vinxi
+pnpm-lock.yaml
+package-lock.json
+bun.lock
+routeTree.gen.ts
+
+# Managed by Lovable: leave the block in AGENTS.md exactly as the editor writes it.
+AGENTS.md

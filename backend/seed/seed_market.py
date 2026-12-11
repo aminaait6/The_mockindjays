@@ -20,9 +20,10 @@ from sqlalchemy import select
 from app.ai.impact import FACTORS_VERSION, TRANSPORT_FACTOR_CODE, TRANSPORT_FACTOR_UNIT
 from app.db.base import init_db
 from app.db.session import SessionLocal
-from app.models.market import EmissionFactor, ProcessTarget
+from app.models.core import WasteCategory
+from app.models.market import EmissionFactor, ProcessTarget, ProductRecipe
 
-_TO_SOURCE = "to be provided"
+_TO_SOURCE = "à sourcer"
 
 # (code, value, unit, source, verified)
 #
@@ -111,6 +112,83 @@ Source to obtain: per-crop salinity tolerance and nutrient needs by stage
 """.strip()
 
 
+# (product_type, name_fr, description_fr, [(category_code, share_pct), ...])
+#
+# WARNING - these shares are NOT sourced. They are plausible placeholders so
+# the assistant's sourcing plan runs end to end during the demo, and they are
+# seeded verified=False: business rule 13.10 applies, so every plan built on
+# them is shown as "indicatif". The assistant refuses to plan a product that
+# has no row here rather than invent a ratio.
+# To verify: get a composting recipe from a technical institute (ITDAS/INRAA),
+# write the citation in `source`, set verified=True, and record it in
+# docs/data-sources.md.
+PRODUCT_RECIPES: list[tuple[str, str, str, list[tuple[str, float]]]] = [
+    (
+        "palm_manure_compost",
+        "Compost palmes + fumier",
+        "Compost \u00e0 base de palmes broy\u00e9es et de fumier.",
+        [("date_palm_residue", 65.0), ("manure", 35.0)],
+    ),
+    (
+        "olive_manure_compost",
+        "Compost grignons + fumier",
+        "Compost \u00e0 base de grignons d'olive et de fumier.",
+        [("olive_pomace", 70.0), ("manure", 30.0)],
+    ),
+    (
+        "straw_manure_compost",
+        "Compost pailles + fumier",
+        "Compost \u00e0 base de pailles de c\u00e9r\u00e9ales et de fumier.",
+        [("cereal_straw", 60.0), ("manure", 40.0)],
+    ),
+]
+
+RECIPE_SOURCE = f"{_TO_SOURCE} - r\u00e9partition indicative, non sourc\u00e9e"
+
+
+def _seed_recipes(db) -> tuple[int, list[str]]:
+    """Load the recipes, keyed on (product_type, category).
+
+    A recipe whose categories are not all in `waste_categories` yet is skipped
+    whole and named in the return value: this script can run before the
+    reference table is complete, and a partial recipe would be worse than none.
+    """
+    rows = 0
+    skipped: list[str] = []
+    for product_type, name_fr, description_fr, inputs in PRODUCT_RECIPES:
+        total = sum(share for _, share in inputs)
+        if round(total, 6) != 100.0:
+            raise SystemExit(f"recipe {product_type}: shares sum to {total}, not 100")
+        categories = {
+            code: db.execute(
+                select(WasteCategory).where(WasteCategory.code == code)
+            ).scalar_one_or_none()
+            for code, _ in inputs
+        }
+        missing = sorted(code for code, row in categories.items() if row is None)
+        if missing:
+            skipped.append(f"{product_type} (catégorie absente : {', '.join(missing)})")
+            continue
+        for category_code, share_pct in inputs:
+            category = categories[category_code]
+            recipe = db.execute(
+                select(ProductRecipe).where(
+                    ProductRecipe.product_type == product_type,
+                    ProductRecipe.category_id == category.id,
+                )
+            ).scalar_one_or_none()
+            if recipe is None:
+                recipe = ProductRecipe(product_type=product_type, category_id=category.id)
+                db.add(recipe)
+            recipe.name_fr = name_fr
+            recipe.description_fr = description_fr
+            recipe.share_pct = share_pct
+            recipe.source = RECIPE_SOURCE
+            recipe.verified = False
+            rows += 1
+    return rows, skipped
+
+
 def main() -> None:
     init_db()
     with SessionLocal() as db:
@@ -148,13 +226,18 @@ def main() -> None:
             target.source = source
             target.verified = verified
 
+        recipe_rows, skipped_recipes = _seed_recipes(db)
+
         db.commit()
 
     print(
         f"Seed OK: {len(EMISSION_FACTORS)} emission factor(s), "
-        f"{len(PROCESS_TARGETS)} process target range(s). "
+        f"{len(PROCESS_TARGETS)} process target range(s), "
+        f"{recipe_rows} recipe row(s). "
         "Every row is seeded verified=false."
     )
+    for skipped in skipped_recipes:
+        print(f"  recette ignorée : {skipped}")
     print()
     print("--- paste into docs/data-sources.md ---")
     print(DATA_SOURCES_SECTION.replace("{factors_version}", FACTORS_VERSION))

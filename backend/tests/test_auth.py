@@ -26,7 +26,7 @@ def test_register_returns_id_email_role(client: TestClient) -> None:
     body = response.json()
     assert set(body) == {"id", "email", "role"}
     assert body["email"] == "farid.supplier@example.dz"  # normalised to lowercase
-    assert body["role"] == "supplier"
+    assert body["role"] == "farmer"
 
 
 def test_login_returns_token_role_and_expiry(client: TestClient) -> None:
@@ -40,7 +40,7 @@ def test_login_returns_token_role_and_expiry(client: TestClient) -> None:
     assert set(body) == {"access_token", "token_type", "expires_in", "role"}
     assert body["token_type"] == "bearer"
     assert body["expires_in"] > 0
-    assert body["role"] == "supplier"
+    assert body["role"] == "farmer"
     assert body["access_token"]
 
 
@@ -93,6 +93,9 @@ def test_company_registration_stores_its_profile(client: TestClient, auth_header
         "min_qty_kg": 1000,
         "max_distance_km": 150,
         "capacity_kg_month": 20000,
+        # Everything the matcher needs was sent at registration, so the
+        # frontend does not send this company to the onboarding form.
+        "criteria_complete": True,
     }
 
 
@@ -192,13 +195,13 @@ def test_require_role_allows_and_rejects(client: TestClient, auth_headers) -> No
     def company_only(user: User = Depends(require_role("company"))) -> dict[str, str]:
         return {"ok": user.email}
 
-    @guard_app.get("/_test/supplier-or-admin")
-    def supplier_or_admin(user: User = Depends(require_role("supplier", "admin"))) -> dict[str, str]:
+    @guard_app.get("/_test/farmer-or-admin")
+    def farmer_or_admin(user: User = Depends(require_role("farmer", "admin"))) -> dict[str, str]:
         return {"ok": user.email}
 
     headers = auth_headers(SUPPLIER)
 
-    allowed = client.get("/_test/supplier-or-admin", headers=headers)
+    allowed = client.get("/_test/farmer-or-admin", headers=headers)
     assert allowed.status_code == 200, allowed.text
 
     rejected = client.get("/_test/company-only", headers=headers)

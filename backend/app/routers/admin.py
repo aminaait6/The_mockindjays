@@ -141,11 +141,11 @@ def set_user_active(
     """
     user = db.get(User, user_id)
     if user is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "User not found", code=ErrorCode.NOT_FOUND)
+        raise ApiError(status.HTTP_404_NOT_FOUND, "Utilisateur introuvable", code=ErrorCode.NOT_FOUND)
     if user.id == admin.id:
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            "An admin cannot suspend their own account",
+            "Un administrateur ne peut pas suspendre son propre compte",
             code=ErrorCode.CONFLICT,
         )
     user.is_active = payload.is_active

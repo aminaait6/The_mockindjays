@@ -96,12 +96,12 @@ ADMIN_EMAIL = "admin@ghalla.dz"
 #: (email, role, name, wilaya name, lat, lng)
 ACCOUNTS: list[tuple[str, UserRole, str, str | None, float | None, float | None]] = [
     (ADMIN_EMAIL, UserRole.admin, "DEMO Admin GHALLA", "Alger", 36.7538, 3.0588),
-    ("ferme.biskra@demo.ghalla.dz", UserRole.supplier, "DEMO Ferme Biskra", "Biskra", 34.8504, 5.7280),
-    ("huilerie.bejaia@demo.ghalla.dz", UserRole.supplier, "DEMO Huilerie Bejaia", "Bejaia", 36.7509, 5.0567),
-    ("elevage.blida@demo.ghalla.dz", UserRole.supplier, "DEMO Elevage Blida", "Blida", 36.4703, 2.8277),
+    ("ferme.biskra@demo.ghalla.dz", UserRole.farmer, "DEMO Ferme Biskra", "Biskra", 34.8504, 5.7280),
+    ("huilerie.bejaia@demo.ghalla.dz", UserRole.farmer, "DEMO Huilerie Béjaïa", "Béjaïa", 36.7509, 5.0567),
+    ("elevage.blida@demo.ghalla.dz", UserRole.farmer, "DEMO Élevage Blida", "Blida", 36.4703, 2.8277),
     ("contact@exemple-compost.dz", UserRole.company, "DEMO Exemple Compost", "Biskra", 34.8600, 5.7400),
-    ("phoeniciculteur.biskra@demo.ghalla.dz", UserRole.buyer, "DEMO Phoeniciculteur Biskra", "Biskra", 34.8700, 5.7500),
-    ("oliveraie.tiziouzou@demo.ghalla.dz", UserRole.buyer, "DEMO Oliveraie Tizi Ouzou", "Tizi Ouzou", 36.7118, 4.0458),
+    ("phoeniciculteur.biskra@demo.ghalla.dz", UserRole.farmer, "DEMO Phœniciculteur Biskra", "Biskra", 34.8700, 5.7500),
+    ("oliveraie.tiziouzou@demo.ghalla.dz", UserRole.farmer, "DEMO Oliveraie Tizi Ouzou", "Tizi Ouzou", 36.7118, 4.0458),
 ]
 
 #: The company's matching criteria (RF-E1).
@@ -153,7 +153,7 @@ SOILS: list[tuple[str, str, float, float, float, str]] = [
 #: The two products of the demo batch: one verified, one cheaper and not.
 PRODUCTS: list[dict] = [
     {
-        "name": "DEMO Compost de Biskra - lot verifie",
+        "name": "DEMO Compost de Biskra - lot vérifié",
         "product_class": ProductClass.compost,
         "price_per_kg_dzd": 45.0,
         "stock_kg": 8000.0,
@@ -163,11 +163,11 @@ PRODUCTS: list[dict] = [
         "organic_matter_pct": 38.0,
         "ph": 7.6,
         "ec_ds_m": 3.1,
-        "lab_name": "DEMO Laboratoire regional",
+        "lab_name": "DEMO Laboratoire régional",
         "lab_verified": True,
     },
     {
-        "name": "DEMO Compost de Biskra - lot economique",
+        "name": "DEMO Compost de Biskra - lot économique",
         "product_class": ProductClass.compost,
         "price_per_kg_dzd": 32.0,
         "stock_kg": 5000.0,
@@ -177,15 +177,15 @@ PRODUCTS: list[dict] = [
         "organic_matter_pct": 31.0,
         "ph": 7.9,
         "ec_ds_m": 4.2,
-        "lab_name": "DEMO Laboratoire regional",
+        "lab_name": "DEMO Laboratoire régional",
         "lab_verified": False,
     },
 ]
 
 #: The transformation log of the batch (RF-M4), feeding the passport.
 BATCH_RECORDS: list[tuple[str, str]] = [
-    ("DEMO Mise en andain", "Melange fumier et palmes broyees, andain de 1,5 m."),
-    ("DEMO Retournement", "Retournement a J+21, temperature relevee a la sonde."),
+    ("DEMO Mise en andain", "Mélange fumier et palmes broyées, andain de 1,5 m."),
+    ("DEMO Retournement", "Retournement à J+21, température relevée à la sonde."),
 ]
 
 
@@ -313,7 +313,7 @@ def seed_offer(db: Session, listing: WasteListing, company: User) -> PurchaseOff
         offer = PurchaseOffer(listing_id=listing.id, company_user_id=company.id)
         db.add(offer)
     offer.price_per_kg_dzd = price
-    offer.message = "DEMO Collecte groupee, benne le lundi matin."
+    offer.message = "DEMO Collecte groupée, benne le lundi matin."
     # Total computed here exactly as the endpoint does it.
     offer.total_dzd = round(listing.quantity_kg * price, 2)
     offer.status = OfferStatus.accepted

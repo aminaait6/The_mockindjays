@@ -50,7 +50,7 @@ def resolve_wilaya(db: Session, value: str | int | None) -> Wilaya | None:
 
     raise ApiError(
         status.HTTP_422_UNPROCESSABLE_CONTENT,
-        f"Unknown wilaya: {text}. Use a name or code from GET /wilayas.",
+        f"Wilaya inconnue : {text}. Utilisez un nom ou un code de GET /wilayas.",
         code=ErrorCode.UNKNOWN_WILAYA,
     )
 
@@ -70,7 +70,7 @@ def validate_category_codes(db: Session, codes: list[str]) -> list[str]:
     if missing:
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            f"Unknown waste category code(s): {', '.join(missing)}. See GET /categories.",
+            f"Code(s) de catégorie de déchet inconnu(s) : {', '.join(missing)}. Voir GET /categories.",
             code=ErrorCode.UNKNOWN_CATEGORY,
         )
     return codes
@@ -88,7 +88,7 @@ def get_crop_or_422(db: Session, code: str) -> Crop:
     if crop is None:
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            f"Unknown crop code: {code}. See GET /crops.",
+            f"Code de culture inconnu : {code}. Voir GET /crops.",
             code=ErrorCode.UNKNOWN_CROP,
         )
     return crop

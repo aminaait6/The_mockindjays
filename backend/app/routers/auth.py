@@ -7,13 +7,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, require_role
 from app.core.enums import UserRole
 from app.core.errors import ApiError, ErrorCode
 from app.core.security import check_password, create_access_token, hash_password
 from app.db.session import get_db
 from app.models.core import CompanyProfile, User
 from app.schemas.auth import (
+    CompanyProfileOut,
+    CompanyProfileUpdate,
     RegisteredUser,
     TokenResponse,
     UserLogin,
@@ -28,31 +30,35 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/register", response_model=RegisteredUser, status_code=status.HTTP_201_CREATED)
 def register(payload: UserRegister, db: Session = Depends(get_db)) -> RegisteredUser:
-    """Create a supplier, company or buyer account.
+    """Create a farmer or a company account.
 
-    A `company` role must come with the `company` object (RF-E1); the other
-    roles must not. Admin accounts are rejected by the schema (RF-T1).
+    A `company` role must come with the `company` object, if only for its
+    legal name; a farmer must not send one. The matching criteria inside it
+    are optional and usually arrive later, through PATCH /auth/me/company.
+    Admin accounts are rejected by the schema (RF-T1).
     """
     email = payload.email.lower().strip()
 
     if db.execute(select(User.id).where(User.email == email)).first() is not None:
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            "An account already exists with this email",
+            "Un compte existe déjà avec cette adresse e-mail",
             code=ErrorCode.EMAIL_EXISTS,
         )
 
     if payload.role is UserRole.company and payload.company is None:
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            "A company account requires the 'company' object (name, accepted_categories, "
-            "min_qty_kg, max_distance_km, capacity_kg_month)",
+            "Un compte entreprise doit comporter l'objet 'company' avec au moins son "
+            "nom juridique. Les criteres d'approvisionnement sont facultatifs ici : "
+            "ils se renseignent ensuite avec PATCH /auth/me/company.",
             code=ErrorCode.COMPANY_PROFILE_REQUIRED,
         )
     if payload.role is not UserRole.company and payload.company is not None:
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            f"The 'company' object is only accepted for role=company, not role={payload.role.value}",
+            "L'objet 'company' n'est accepté que pour role=company, "
+            f"pas pour role={payload.role.value}",
             code=ErrorCode.COMPANY_PROFILE_NOT_ALLOWED,
         )
 
@@ -95,13 +101,13 @@ def login(payload: UserLogin, db: Session = Depends(get_db)) -> TokenResponse:
     if user is None or not check_password(payload.password, user.password_hash):
         raise ApiError(
             status.HTTP_401_UNAUTHORIZED,
-            "Incorrect email or password",
+            "Adresse e-mail ou mot de passe incorrect",
             code=ErrorCode.INVALID_CREDENTIALS,
         )
     if not user.is_active:
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
-            "This account is suspended",
+            "Ce compte est suspendu",
             code=ErrorCode.ACCOUNT_SUSPENDED,
         )
 
@@ -140,3 +146,40 @@ def update_me(
     db.commit()
     db.refresh(current_user)
     return UserOut.from_user(current_user)
+
+
+@router.patch("/me/company", response_model=CompanyProfileOut)
+def update_my_company(
+    payload: CompanyProfileUpdate,
+    current_user: User = Depends(require_role(UserRole.company)),
+    db: Session = Depends(get_db),
+) -> CompanyProfileOut:
+    """Set or change the company's matching criteria (RF-E1).
+
+    This is where the criteria the sign-up no longer asks for are filled in,
+    from the onboarding form or from the account page. Omitted fields are
+    left unchanged, so a company can answer one question now and the rest
+    later. The profile row is created if the account somehow has none.
+    """
+    changes = payload.model_dump(exclude_unset=True)
+
+    if "accepted_categories" in changes and changes["accepted_categories"] is not None:
+        validate_category_codes(db, changes["accepted_categories"])
+    if "name" in changes and changes["name"] is not None:
+        changes["name"] = changes["name"].strip()
+
+    profile = current_user.company
+    if profile is None:
+        profile = CompanyProfile(name=changes.get("name") or current_user.full_name)
+        current_user.company = profile
+
+    for field, value in changes.items():
+        # `null` on an optional criterion clears it; `null` on the name does
+        # not, because the column is required.
+        if field == "name" and value is None:
+            continue
+        setattr(profile, field, value)
+
+    db.commit()
+    db.refresh(profile)
+    return CompanyProfileOut.from_profile(profile)

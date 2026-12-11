@@ -34,19 +34,19 @@ WILAYA_SOURCE = "Official administrative division codes; chef-lieu coordinates t
 # (code officiel, nom FR, nom AR, lat, lng)
 WILAYAS: list[tuple[int, str, str, float, float]] = [
     (1, "Adrar", "أدرار", 27.8743, -0.2939),
-    (6, "Bejaia", "بجاية", 36.7509, 5.0567),
+    (6, "Béjaïa", "بجاية", 36.7509, 5.0567),
     (7, "Biskra", "بسكرة", 34.8504, 5.7280),
     (9, "Blida", "البليدة", 36.4703, 2.8277),
     (15, "Tizi Ouzou", "تيزي وزو", 36.7118, 4.0458),
     (16, "Alger", "الجزائر", 36.7538, 3.0588),
     (17, "Djelfa", "الجلفة", 34.6703, 3.2630),
-    (19, "Setif", "سطيف", 36.1911, 5.4137),
+    (19, "Sétif", "سطيف", 36.1911, 5.4137),
     (23, "Annaba", "عنابة", 36.9000, 7.7667),
     (27, "Mostaganem", "مستغانم", 35.9311, 0.0892),
     (31, "Oran", "وهران", 35.6971, -0.6308),
     (33, "Illizi", "إليزي", 26.4833, 8.4667),
     (39, "El Oued", "الوادي", 33.3568, 6.8674),
-    (47, "Ghardaia", "غرداية", 32.4909, 3.6734),
+    (47, "Ghardaïa", "غرداية", 32.4909, 3.6734),
     (48, "Relizane", "غليزان", 35.7372, 0.5560),
 ]
 
@@ -63,7 +63,7 @@ WILAYAS: list[tuple[int, str, str, float, float]] = [
 # docs/data-sources.md, then flip `verified` to True for that row only.
 WASTE_CATEGORIES: list[tuple[str, str, str, float | None, float | None, float | None, str]] = [
     (
-        "date_palm_residue", "Palmes et residus de palmier dattier", "مخلفات النخيل",
+        "date_palm_residue", "Palmes et résidus de palmier dattier", "مخلفات النخيل",
         40.0, 90.0, 15.0, "FAO — date palm by-products (to be sourced precisely)",
     ),
     (
@@ -79,19 +79,19 @@ WASTE_CATEGORIES: list[tuple[str, str, str, float | None, float | None, float | 
         15.0, 25.0, 65.0, "FAO — on-farm composting methods (to be sourced precisely)",
     ),
     (
-        "poultry_litter", "Fientes et litiere de volaille", "مخلفات الدواجن",
+        "poultry_litter", "Fientes et litière de volaille", "مخلفات الدواجن",
         7.0, 15.0, 45.0, "FAO — on-farm composting methods (to be sourced precisely)",
     ),
     (
-        "cereal_straw", "Pailles de cereales (ble, orge)", "تبن الحبوب",
+        "cereal_straw", "Pailles de céréales (blé, orge)", "تبن الحبوب",
         60.0, 100.0, 12.0, "FAO — crop residue management (to be sourced precisely)",
     ),
     (
-        "vegetable_residue", "Residus maraichers", "مخلفات الخضروات",
+        "vegetable_residue", "Résidus maraîchers", "مخلفات الخضروات",
         12.0, 20.0, 75.0, "FAO — vegetable crop residues (to be sourced precisely)",
     ),
     (
-        "tomato_pomace", "Residus de transformation de tomate", "مخلفات تحويل الطماطم",
+        "tomato_pomace", "Résidus de transformation de tomate", "مخلفات تحويل الطماطم",
         15.0, 25.0, 70.0, "Agro-industry by-products (to be sourced precisely)",
     ),
 ]
@@ -106,7 +106,7 @@ CROPS: list[tuple[str, str, str]] = [
     ("olive", "Olivier", "الزيتون"),
     ("tomato", "Tomate", "الطماطم"),
     ("potato", "Pomme de terre", "البطاطا"),
-    ("cereals", "Cereales (ble, orge)", "الحبوب"),
+    ("cereals", "Céréales (blé, orge)", "الحبوب"),
 ]
 
 

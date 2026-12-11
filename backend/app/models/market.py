@@ -31,6 +31,7 @@ from sqlalchemy import (
     SmallInteger,
     String,
     Text,
+    UniqueConstraint,
     Uuid,
     func,
 )
@@ -38,7 +39,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.enums import BatchStatus, OrderStatus, ProductClass
 from app.db.base import Base
-from app.models.core import User  # noqa: F401  (resolves the User relationships below)
+from app.models.core import User, WasteCategory  # noqa: F401  (resolve the relationships below)
 
 __all__ = [
     "BatchInput",
@@ -394,3 +395,36 @@ class ProcessTarget(Base):
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<ProcessTarget {self.process_type} C/N {self.cn_min}-{self.cn_max}>"
+
+
+class ProductRecipe(Base):
+    """Which waste categories make a product, and in what share (assistant).
+
+    Reference data like `ProcessTarget`: the shares of a recipe are only as
+    good as their citation, so a row without one stays `verified=False` and
+    every plan built on it is labelled indicative. The assistant refuses to
+    plan a sourcing run for a product that has no recipe here rather than
+    invent a ratio.
+
+    One row per (product_type, category): the rows of a product_type together
+    should sum to 100, which `seed_market` asserts when it loads them.
+    """
+
+    __tablename__ = "product_recipes"
+    __table_args__ = (UniqueConstraint("product_type", "category_id", name="uq_recipe_category"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    product_type: Mapped[str] = mapped_column(String(48), index=True, nullable=False)
+    name_fr: Mapped[str] = mapped_column(String(120), nullable=False)
+    description_fr: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    category_id: Mapped[int] = mapped_column(
+        ForeignKey("waste_categories.id", ondelete="RESTRICT"), nullable=False
+    )
+    share_pct: Mapped[float] = mapped_column(Float, nullable=False)
+    source: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    category: Mapped["WasteCategory"] = relationship(lazy="joined")
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return f"<ProductRecipe {self.product_type} {self.share_pct}%>"

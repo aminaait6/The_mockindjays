@@ -51,7 +51,7 @@ def order_out(order: FertilizerOrder) -> OrderOut:
 def _order_or_404(db: Session, order_id: int) -> FertilizerOrder:
     order = db.get(FertilizerOrder, order_id)
     if order is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Order not found", code=ErrorCode.NOT_FOUND)
+        raise ApiError(status.HTTP_404_NOT_FOUND, "Commande introuvable", code=ErrorCode.NOT_FOUND)
     return order
 
 
@@ -65,19 +65,19 @@ def _release_stock(order: FertilizerOrder) -> None:
 @router.post("", response_model=OrderOut, status_code=status.HTTP_201_CREATED)
 def place_order(
     payload: OrderCreateIn,
-    buyer: User = Depends(require_role(UserRole.buyer)),
+    buyer: User = Depends(require_role(UserRole.farmer)),
     db: Session = Depends(get_db),
 ) -> OrderOut:
     """Place an order (RF-A6). The total is computed here, never trusted."""
     product = db.get(FertilizerProduct, payload.product_id)
     if product is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Product not found", code=ErrorCode.NOT_FOUND)
+        raise ApiError(status.HTTP_404_NOT_FOUND, "Produit introuvable", code=ErrorCode.NOT_FOUND)
 
     if payload.quantity_kg > product.stock_kg:
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            f"Only {product.stock_kg:g} kg are available for this product; "
-            f"you asked for {payload.quantity_kg:g} kg",
+            f"Seuls {product.stock_kg:g} kg sont disponibles pour ce produit ; "
+            f"vous en demandez {payload.quantity_kg:g} kg",
             code=CODE_INSUFFICIENT_STOCK,
         )
 
@@ -102,12 +102,12 @@ def place_order(
 def my_orders(
     params: PageParams = Depends(),
     order_status: OrderStatus | None = Query(default=None, alias="status"),
-    current_user: User = Depends(require_role(UserRole.buyer, UserRole.company)),
+    current_user: User = Depends(require_role(UserRole.farmer, UserRole.company)),
     db: Session = Depends(get_db),
 ) -> Page:
     """A buyer's placed orders, or a company's received ones (SRS 10.7)."""
     stmt = select(FertilizerOrder)
-    if current_user.role is UserRole.buyer:
+    if current_user.role is UserRole.farmer:
         stmt = stmt.where(FertilizerOrder.buyer_user_id == current_user.id)
     else:
         stmt = stmt.join(
@@ -133,7 +133,7 @@ def get_order(
     is_seller = order.product is not None and order.product.company_user_id == current_user.id
     if not (is_buyer or is_seller or current_user.role is UserRole.admin):
         raise ApiError(
-            status.HTTP_403_FORBIDDEN, "This order is not yours", code=ErrorCode.FORBIDDEN
+            status.HTTP_403_FORBIDDEN, "Cette commande n'est pas la vôtre", code=ErrorCode.FORBIDDEN
         )
     return order_out(order)
 
@@ -154,16 +154,16 @@ def set_order_status(
     if order.product is None or order.product.company_user_id != company.id:
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
-            "This order is for another company's product",
+            "Cette commande porte sur le produit d'une autre entreprise",
             code=ErrorCode.FORBIDDEN,
         )
 
     allowed = ORDER_TRANSITIONS[order.status]
     if payload.status not in allowed:
-        allowed_text = ", ".join(sorted(s.value for s in allowed)) or "nothing (final state)"
+        allowed_text = ", ".join(sorted(s.value for s in allowed)) or "aucun (état final)"
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            f"An order in status '{order.status.value}' can only move to: {allowed_text}",
+            f"Une commande au statut '{order.status.value}' ne peut passer qu'a : {allowed_text}",
             code=CODE_INVALID_TRANSITION,
         )
 
@@ -173,8 +173,8 @@ def set_order_status(
         if order.quantity_kg > order.product.stock_kg:
             raise ApiError(
                 status.HTTP_409_CONFLICT,
-                f"Only {order.product.stock_kg:g} kg are left in stock; this order is for "
-                f"{order.quantity_kg:g} kg",
+                f"Il ne reste que {order.product.stock_kg:g} kg en stock ; cette commande "
+                f"porte sur {order.quantity_kg:g} kg",
                 code=CODE_INSUFFICIENT_STOCK,
             )
         order.product.stock_kg = round(order.product.stock_kg - order.quantity_kg, 3)
@@ -195,19 +195,19 @@ def set_order_status(
 @router.patch("/{order_id}/cancel", response_model=OrderOut)
 def cancel_order(
     order_id: int,
-    buyer: User = Depends(require_role(UserRole.buyer)),
+    buyer: User = Depends(require_role(UserRole.farmer)),
     db: Session = Depends(get_db),
 ) -> OrderOut:
     """The buyer cancels their own order, only before it is confirmed."""
     order = _order_or_404(db, order_id)
     if order.buyer_user_id != buyer.id:
         raise ApiError(
-            status.HTTP_403_FORBIDDEN, "This order is not yours", code=ErrorCode.FORBIDDEN
+            status.HTTP_403_FORBIDDEN, "Cette commande n'est pas la vôtre", code=ErrorCode.FORBIDDEN
         )
     if order.status is not OrderStatus.placed:
         raise ApiError(
             status.HTTP_409_CONFLICT,
-            f"An order already '{order.status.value}' can no longer be cancelled by the buyer",
+            f"Une commande déjà '{order.status.value}' ne peut plus être annulée par l'acheteur",
             code=CODE_ALREADY_CONFIRMED,
         )
 

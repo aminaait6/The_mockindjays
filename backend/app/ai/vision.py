@@ -32,9 +32,9 @@ CONFIDENCE_THRESHOLD = 0.6
 AI_TIMEOUT_SECONDS = 10
 
 DISCLAIMER = (
-    "Suggestion based on the photo. Composition and moisture to be confirmed by a laboratory."
+    "Suggestion fondée sur la photo. Composition et humidité à confirmer par un laboratoire."
 )
-UNAVAILABLE_CONDITION = "Photo not analysed: enter the category manually"
+UNAVAILABLE_CONDITION = "Photo non analysée : saisissez la catégorie manuellement"
 
 #: Returned when the model is unavailable, so the UI can tell the two apart.
 FALLBACK_REASON_NO_KEY = "ai_not_configured"
@@ -45,14 +45,15 @@ _PROMPT = """You classify a photo of agricultural waste from an Algerian farm.
 Answer with ONE JSON object and nothing else, with exactly these keys:
   "category_code": one of {codes}, or null if none fits
   "confidence": a number between 0 and 1
-  "visible_condition": a short phrase on what is visible (dryness, soil, mould)
+  "visible_condition": a short phrase IN FRENCH on what is visible (dryness,
+                       soil, mould)
   "contamination_visible": true or false, for plastic, glass, metal or other foreign matter
-  "suggested_pathways": a list of at most two short strings, each ending with
-                        "(process to be validated)"
+  "suggested_pathways": a list of at most two short strings IN FRENCH, each
+                        ending with "(procede a valider)"
 
 Rules: judge only what the photo shows. Never state composition, moisture, C/N
 or any quantity. If you are unsure, lower the confidence rather than guessing a
-category.
+category. Every string you return that a person will read must be in French.
 """
 
 

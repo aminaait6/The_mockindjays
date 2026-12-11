@@ -29,22 +29,22 @@ FACTORS_VERSION = "2026-12-a"
 TRANSPORT_FACTOR_CODE = "road_transport"
 TRANSPORT_FACTOR_UNIT = "kg CO2e per t.km"
 
-NO_SOURCE = "to be provided"
+NO_SOURCE = "à fournir"
 
-NOTE_INDICATIVE = "Indicative estimates. Emission factors to be sourced."
+NOTE_INDICATIVE = "Estimations indicatives. Facteurs d'émission à sourcer."
 NOTE_DISPOSAL_DECLARATIVE = (
-    "The disposal method is declared by the farmer: the 'waste diverted' indicator does not "
-    "verify it."
+    "Le mode d'élimination est déclaré par l'agriculteur : l'indicateur "
+    "« déchets détournés » ne le vérifie pas."
 )
-NOTE_NO_SUBSTITUTION = "Fertilizer substitution not calculated: composition not verified"
+NOTE_NO_SUBSTITUTION = "Substitution d'engrais non calculée : composition non vérifiée"
 NOTE_NO_PRODUCT_MASS = (
-    "Fertilizer substitution not calculated: no published product mass attributed to this lot"
+    "Substitution d'engrais non calculée : aucune masse de produit publiée attribuée à ce lot"
 )
 NOTE_NO_FACTOR = (
-    f"Transport emissions not calculated: emission factor '{TRANSPORT_FACTOR_CODE}' is not "
-    "configured"
+    f"Émissions de transport non calculées : le facteur d'émission '{TRANSPORT_FACTOR_CODE}' "
+    "n'est pas configuré"
 )
-NOTE_NO_DISTANCE = "Transport emissions not calculated: distance unknown"
+NOTE_NO_DISTANCE = "Émissions de transport non calculées : distance inconnue"
 
 
 @dataclass(frozen=True)
@@ -148,8 +148,9 @@ def fertilizer_substitution(
         "p_kg": nutrient(p_pct),
         "k_kg": nutrient(k_pct),
         "basis": (
-            f"Nutrient content of {round(product_mass_kg, 2)} kg of product attributed to this "
-            "lot, from the verified laboratory analysis. Not an application dose."
+            f"Nutriments contenus dans {round(product_mass_kg, 2)} kg de produit attribués "
+            "à ce lot, d'après l'analyse de laboratoire vérifiée. Ce n'est pas une dose "
+            "d'application."
         ),
     }
 
@@ -188,8 +189,8 @@ def compute_impact(facts: TransactionFacts, factor: Factor | None) -> ImpactResu
         co2e = transport_co2e_kg(facts.distance_km, valorised, factor)
         factor_source = factor.source_text
         assumptions.append(
-            f"Transport emissions: distance x mass x {factor.value} {factor.unit} "
-            f"(source: {factor.source_text})."
+            f"Émissions de transport : distance x masse x {factor.value} {factor.unit} "
+            f"(source : {factor.source_text})."
         )
         if not factor.verified:
             notes.append(NOTE_INDICATIVE)
@@ -204,8 +205,8 @@ def compute_impact(facts: TransactionFacts, factor: Factor | None) -> ImpactResu
             facts.product_mass_kg, facts.n_pct, facts.p_pct, facts.k_pct
         )
         assumptions.append(
-            "Substitution is the nutrient content of the product attributed to this lot; "
-            "no transformation yield factor is applied."
+            "La substitution correspond aux nutriments contenus dans le produit attribué à "
+            "ce lot ; aucun facteur de rendement de transformation n'est appliqué."
         )
 
     notes.append(NOTE_DISPOSAL_DECLARATIVE)
