@@ -23,7 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api, errorMessage } from "@/lib/api";
 import type { BatchDetailOut, BatchStatus } from "@/lib/api-types";
 import { formatDate, formatDateTime, formatKg, formatNumber, formatPct } from "@/lib/format";
-import { keys } from "@/lib/queries";
+import { keys, useCategoryLabel } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
 import { company as t, fields, processTypeLabels, ui } from "@/lib/texts";
 
@@ -65,6 +65,7 @@ export function BatchDetailView({ batchId }: { batchId: string }) {
 }
 
 function Body({ batch }: { batch: BatchDetailOut }) {
+  const categoryLabel = useCategoryLabel();
   const queryClient = useQueryClient();
   const targets = batch.targets as Record<string, unknown> | null;
 
@@ -166,7 +167,7 @@ function Body({ batch }: { batch: BatchDetailOut }) {
           )}
           {batch.status === "completed" && (
             <Button variant="outline" className="min-h-11 rounded-full" asChild>
-              <Link to="/dashboard/company/products">
+              <Link to="/dashboard/company/production">
                 <Package className="size-4" /> {t.batch.publishProduct}
               </Link>
             </Button>
@@ -186,7 +187,9 @@ function Body({ batch }: { batch: BatchDetailOut }) {
             {batch.inputs.map((input) => (
               <li key={input.id} className="py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-medium">{input.category_code ?? ui.unknown}</p>
+                  <p className="font-medium">
+                    {input.category_code ? categoryLabel(input.category_code) : ui.unknown}
+                  </p>
                   <div className="flex items-center gap-2">
                     <Pill tone={input.manual_entry ? "neutral" : "positive"}>
                       {input.manual_entry ? t.production.manual : t.production.purchased}

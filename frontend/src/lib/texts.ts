@@ -28,10 +28,16 @@ import type {
  * interpolates it rather than spelling it out: renaming the product is this
  * one line, and nothing else.
  */
+const NAME = "WasteToWorth";
+
 export const brand = {
-  name: "WasteToWorth",
+  name: NAME,
   tagline: "Des déchets agricoles à la richesse agricole",
   loop: "déchet → ressource → valeur → croissance",
+  /** The page's meta description, read by search engines and link previews. */
+  description:
+    `${NAME} relie les agriculteurs algériens, les entreprises de transformation et les ` +
+    "acheteurs de fertilisants : un seul circuit, trois rôles, chaque lot traçable.",
 };
 
 // --------------------------------------------------------------------------
@@ -149,11 +155,14 @@ export const notices = {
   aiLong:
     "L'IA suggère, le code calcule, le laboratoire confirme. Une photo ne détermine ni la composition chimique, ni l'humidité, ni la sécurité sanitaire.",
   indicative: "Indicatif",
+  estimates: "Estimations indicatives.",
   indicativeLong:
     "Donnée de référence sans source vérifiée : affichée à titre indicatif (règle 13.10).",
   noDose:
     "Aucune dose d'application n'est fournie : suivez l'étiquette du produit et demandez l'avis d'un agronome.",
   labRequired: "Analyse de laboratoire requise",
+  labVerified: "Composition vérifiée",
+  labPending: "En attente de vérification",
   declarative:
     "Le mode d'élimination est déclaratif : l'indicateur « déchet détourné » ne le vérifie pas (règle 13.14).",
 };
@@ -408,7 +417,6 @@ export const howItWorks = {
 // Authentication
 // --------------------------------------------------------------------------
 export const auth = {
-  quote: "« À la ferme, rien ne se perd : tout se transforme. »",
   login: {
     title: "Content de vous revoir",
     text: `Connectez-vous à votre espace ${brand.name}.`,
@@ -423,10 +431,6 @@ export const auth = {
   register: {
     stepRole: { title: "Choisissez votre rôle", text: "Comment participez-vous au circuit ?" },
     stepAccount: { title: "Créez votre compte", text: "Quelques informations pour commencer." },
-    stepCompany: {
-      title: "Vos critères d'approvisionnement",
-      text: "Ils servent au moteur de correspondance : seules les annonces qui les respectent vous seront proposées.",
-    },
     fullName: "Nom complet",
     companyName: "Nom juridique de l'entreprise",
     email: "Adresse e-mail",
@@ -436,7 +440,6 @@ export const auth = {
     wilaya: "Wilaya",
     wilayaPlaceholder: "Choisir une wilaya",
     acceptedCategories: "Catégories de matière acceptées",
-    acceptedCategoriesHint: "Au moins une : le moteur ne proposera que celles-la.",
     minQty: "Quantité minimale par annonce (kg)",
     maxDistance: "Distance maximale (km)",
     capacity: "Capacité de traitement (kg / mois)",
@@ -446,7 +449,6 @@ export const auth = {
     pending: "Création...",
     haveAccount: "Vous avez déjà un compte ?",
     success: `Compte créé. Bienvenue sur ${brand.name}.`,
-    needCategory: "Choisissez au moins une catégorie de matière.",
   },
   guard: {
     checking: "Vérification de votre session...",
@@ -487,10 +489,8 @@ export const ui = {
   results: (total: number) => `${total} résultat${total === 1 ? "" : "s"}`,
   errorTitle: "Cette information n'a pas pu être chargée",
   backToSite: "Retour au site",
-  myAccount: "Mon compte",
   whatToDo: "Que faire maintenant",
   recentActivity: "Activité récente",
-  overview: "Tableau de bord",
 };
 
 /** The two pages the router shows when nothing else can be shown. */
@@ -519,7 +519,6 @@ export const fields = {
   wilaya: "Wilaya",
   status: "Statut",
   date: "Date",
-  distance: "Distance",
   supplier: "Fournisseur",
   company: "Entreprise",
   stock: "Stock",
@@ -589,10 +588,8 @@ export const dash = {
     company: {
       home: "Tableau de bord",
       matches: "Correspondances",
-      marketplace: "Matière disponible",
       offers: "Mes offres",
-      production: "Production",
-      products: "Mes produits",
+      production: "Production & produits",
       orders: "Commandes reçues",
       impact: "Impact",
     },
@@ -637,16 +634,14 @@ export const supplier = {
     title: (name: string) => `Salam, ${name}`,
     subtitle: "Voici l'état de vos résidus cette semaine.",
     openListings: "Annonces ouvertes",
+    openListingsHint: "Visibles par les entreprises proches de chez vous",
     pendingOffers: "Offres en attente",
+    pendingOffersHint: "Offres d'entreprises en attente de votre réponse",
     earned: "Montant accepté",
     earnedHint: "Offres acceptées, toutes collectes confondues",
     collections: "Collectes en cours",
+    collectionsHint: "Matière vendue qui n'a pas encore été enlevée",
     nextSteps: {
-      publish: {
-        title: "Publiez votre première annonce",
-        text: "Une photo, une quantité, un prix : les entreprises proches la verront immédiatement.",
-        cta: "Nouvelle annonce",
-      },
       answer: {
         title: (n: number) =>
           `${n} offre${n === 1 ? "" : "s"} attend${n === 1 ? "" : "ent"} votre réponse`,
@@ -754,7 +749,6 @@ export const supplier = {
     rejected: "Offre refusée.",
     collection: "Collecte",
     collectionTitle: "Suivi des collectes",
-    collectionEmpty: "Aucune collecte en cours.",
     markCollected: "Confirmer la collecte",
     markCollectedTitle: "Confirmer que la matière a été collectée ?",
     markCollectedText:
@@ -774,6 +768,31 @@ export const company = {
   home: {
     subtitle: (wilaya: string) => `Unité de transformation · ${wilaya}`,
     newMatches: "Nouvelles correspondances",
+    newMatchesHint: "Annonces ouvertes qui respectent vos critères",
+    activeBatchesHint: "Lots planifiés ou en cours de transformation",
+    stockHint: "Produits publiés, disponibles à la vente",
+    ordersHint: "Commandes passées qui attendent votre confirmation",
+    runningTitle: "Production en cours",
+    runningSubtitle: "Vos lots qui ne sont pas encore terminés.",
+    runningManage: "Gérer la production",
+    runningCreate: "Créer un lot",
+    runningEmpty: {
+      title: "Aucun lot en cours",
+      text: "Simulez un mélange à partir de la matière collectée, puis créez le lot.",
+    },
+    colBatch: "Lot",
+    colInputs: "Matières",
+    colStart: "Début",
+    colQuantity: "Production",
+    colTarget: "Objectif C/N",
+    colStatus: "Statut",
+    nextCollectionTitle: "Prochaine collecte",
+    nextCollectionCta: "Voir mes offres",
+    nextCollectionAccepted: "Offre acceptée le",
+    nextCollectionEmpty: {
+      title: "Aucune collecte à venir",
+      text: "Dès qu'un agriculteur accepte une de vos offres, la collecte apparaît ici.",
+    },
     activeBatches: "Lots en cours",
     stock: "Stock de produits",
     ordersToHandle: "Commandes à traiter",
@@ -816,42 +835,40 @@ export const company = {
     subtitle:
       "Classement indicatif : seules les annonces qui respectent vos critères apparaissent.",
     criteriaTitle: "Vos critères",
-    parametersTitle: "Paramètres du calcul",
     noPosition:
       "Votre position n'est pas renseignée : les distances ne peuvent pas être calculées. Ajoutez-la dans Mon compte.",
     missingCriteria: {
       title: "Vos critères ne sont pas renseignés",
       text: "Le moteur a besoin de vos catégories acceptées, de votre quantité minimale et de votre distance maximale.",
-      cta: "Mon compte",
+      cta: "Renseigner mes critères",
     },
     empty: {
       title: "Aucune annonce ne correspond",
-      text: "Aucune annonce ouverte ne respecte vos critères aujourd'hui. Élargissez votre rayon ou consultez toute la matière disponible.",
-      cta: "Matière disponible",
+      text: "Aucune annonce ouverte ne respecte ces filtres aujourd'hui. Élargissez la distance ou baissez le score minimum.",
+      cta: "Réinitialiser les filtres",
     },
     score: "Score",
-    distance: "Distance",
-    transport: "Transport estimé",
     quantity: "Quantité",
+    price: "Prix demandé",
     offer: "Faire une offre",
+    filtersTitle: "Filtres",
+    maxDistance: "Distance max",
+    minScore: "Score minimum",
+    maxDistanceHint: (km: string) => `Dans la limite de votre rayon de collecte (${km}).`,
+    filteredOut: (n: number) =>
+      `${n} annonce${n === 1 ? "" : "s"} écartée${n === 1 ? "" : "s"} par vos filtres`,
     radarTitle: "Radar des gisements",
     radarSubtitle: "Regroupement par distance : les zones où plusieurs annonces se concentrent.",
     radarRadius: "Rayon de regroupement (km)",
     radarEmpty: "Aucun gisement à regrouper pour l'instant.",
     clusterListings: (n: number) => `${n} annonce${n === 1 ? "" : "s"}`,
   },
+  /** Filter labels, and the criteria names the matcher echoes back. */
   marketplace: {
-    title: "Matière disponible",
-    subtitle: "Toutes les annonces ouvertes, avec ou sans vos critères.",
     category: "Catégorie",
     wilaya: "Wilaya",
     minQty: "Quantité minimale (kg)",
-    radius: "Rayon autour de moi (km)",
-    radiusHint: "Nécessite votre position dans Mon compte.",
-    empty: {
-      title: "Aucune annonce trouvée",
-      text: "Modifiez vos filtres ou revenez plus tard : les agriculteurs publient en continu.",
-    },
+    radius: "Rayon de collecte (km)",
   },
   offer: {
     title: "Faire une offre",
@@ -885,8 +902,12 @@ export const company = {
     impact: "Voir l'impact",
   },
   production: {
-    title: "Production",
-    subtitle: "Simulez le mélange, créez le lot, enregistrez les étapes.",
+    title: "Production & produits",
+    subtitle: "Simulez le mélange, créez le lot, puis publiez le produit.",
+    tabBatches: "Lots",
+    tabProducts: "Produits",
+    cnTarget: "C/N cible",
+    moistureTarget: "Humidité cible",
     plannerTitle: "Simulateur de mélange",
     plannerSubtitle:
       "Résultats indicatifs, calculés sur des valeurs de référence : le laboratoire confirme.",
@@ -903,7 +924,6 @@ export const company = {
       "Aucune matière collectée disponible. Une annonce doit avoir été achetée et collectée pour entrer dans un lot.",
     quantity: "Quantité (kg)",
     moisture: "Humidité (%)",
-    moistureHint: "Laissez vide pour utiliser la valeur de référence de la catégorie.",
     contamination: "Contamination visible",
     remove: "Retirer",
     simulate: "Simuler le mélange",
@@ -923,7 +943,6 @@ export const company = {
       text: "Simulez d'abord votre mélange, puis créez le lot : il recevra un code DZ-AAAA-NNN.",
     },
     totalQuantity: "Quantité totale",
-    open: "Ouvrir",
   },
   batch: {
     title: (code: string) => `Lot ${code}`,
@@ -953,7 +972,6 @@ export const company = {
       cta: "Production",
     },
     publishTitle: "Publier un produit",
-    publishSubtitle: "À partir d'un lot terminé, avec sa composition et son PV de laboratoire.",
     batch: "Lot",
     batchPlaceholder: "Choisir un lot terminé",
     noCompletedBatch: "Aucun lot terminé disponible.",
@@ -997,7 +1015,6 @@ export const company = {
     cancelTitle: "Annuler cette commande ?",
     cancelText: "Le stock engagé sera restitué.",
     updated: "Commande mise à jour.",
-    buyerWilaya: "Destination",
   },
   impact: {
     title: "Impact",
@@ -1006,18 +1023,6 @@ export const company = {
     valorised: "Déchets valorisés",
     diverted: "Déchets détournés",
     co2: "Émissions de transport",
-    nationalTitle: "Contribution nationale",
-    nationalEmpty:
-      "Aucune wilaya ne peut être affichée : la règle 13.12 masque toute wilaya comptant moins de 3 contributeurs.",
-    nationalHidden: (n: number) =>
-      `${n} wilaya${n === 1 ? "" : "s"} masquée${n === 1 ? "" : "s"} : moins de 3 contributeurs (règle 13.12).`,
-    regionalTitle: "Ressources par wilaya",
-    regionalSubtitle: "Agrégation des annonces de la plateforme, par wilaya et par catégorie.",
-    reportTitle: (id: number) => `Rapport d'impact · offre ${id}`,
-    substitution: "Substitution d'engrais",
-    noSubstitution:
-      "Substitution non calculée : elle n'est affichée que si la composition du produit est vérifiée par un laboratoire.",
-    transportFactor: "Facteur d'émission",
   },
 };
 
@@ -1029,9 +1034,12 @@ export const buyer = {
     subtitle: "Votre sol, vos recommandations, vos commandes.",
     soilTitle: "Mon sol",
     soilEmpty: "Sol non renseigné",
-    topPick: "Meilleure recommandation",
     orders: "Mes commandes",
-    spent: "Total commande",
+    ordersHint: "Commandes de fertilisant passées et non livrées",
+    spent: "Total commandé",
+    spentHint: "Toutes vos commandes, hors annulations",
+    phHint: "Acidité de votre sol, telle que vous l'avez renseignée",
+    omHint: "Matière organique : ce qu'un amendement vient compléter",
     nextSteps: {
       soil: {
         title: "Décrivez votre sol",
@@ -1083,7 +1091,6 @@ export const buyer = {
     reasonsAgainst: "Points d'attention",
     flags: "Signalements",
     verified: "Composition vérifiée",
-    unverified: "En attente de vérification",
     order: "Commander",
     details: "Fiche produit",
     empty: {
@@ -1100,7 +1107,6 @@ export const buyer = {
     crop: "Culture",
     maxPrice: "Prix maximum (DZD / kg)",
     compare: "Comparer",
-    comparing: (n: number) => `Comparer (${n})`,
     compareTitle: "Comparaison",
     compareHint: "Sélectionnez 2 ou 3 produits.",
     compareFull: "Comparaison limitée à 3 produits.",
@@ -1233,7 +1239,6 @@ export const passport = {
   steps: "Étapes enregistrées",
   noSteps: "Aucune étape enregistrée.",
   composition: "Composition",
-  labVerified: "PV de laboratoire vérifié",
   labUnverified: "PV de laboratoire non vérifié",
   destinationWilaya: "Wilaya de destination",
   destinationDate: "Date",

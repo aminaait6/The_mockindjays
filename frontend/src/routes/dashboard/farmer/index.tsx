@@ -38,7 +38,7 @@ import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDZD, formatKg, formatNumber, formatPct, formatPricePerKg } from "@/lib/format";
-import { keys } from "@/lib/queries";
+import { keys, useCategoryLabel } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
 import { buyer as b, dash, supplier as t, textureLabels, ui } from "@/lib/texts";
 
@@ -52,6 +52,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 function FarmerHome() {
+  const categoryLabel = useCategoryLabel();
   const { user } = useAuth();
 
   // Selling side.
@@ -116,17 +117,27 @@ function FarmerHome() {
           <StatCard
             label={t.home.openListings}
             value={String(open.length)}
-            hint={formatKg(open.reduce((sum, listing) => sum + listing.quantity_kg, 0))}
+            hint={`${formatKg(open.reduce((sum, listing) => sum + listing.quantity_kg, 0))} · ${t.home.openListingsHint}`}
             icon={Package}
           />
-          <StatCard label={t.home.pendingOffers} value={String(pending.length)} icon={Handshake} />
+          <StatCard
+            label={t.home.pendingOffers}
+            value={String(pending.length)}
+            hint={t.home.pendingOffersHint}
+            icon={Handshake}
+          />
           <StatCard
             label={t.home.earned}
             value={formatDZD(acceptedTotal)}
             hint={t.home.earnedHint}
             icon={Coins}
           />
-          <StatCard label={t.home.collections} value={String(collecting.length)} icon={Truck} />
+          <StatCard
+            label={t.home.collections}
+            value={String(collecting.length)}
+            hint={t.home.collectionsHint}
+            icon={Truck}
+          />
         </div>
       )}
 
@@ -138,25 +149,33 @@ function FarmerHome() {
           <StatCard
             label={b.soil.ph}
             value={soilMissing ? "—" : formatNumber(soil.data?.ph ?? null, 1)}
-            hint={soilMissing ? b.home.soilEmpty : (soil.data?.wilaya ?? "")}
+            hint={soilMissing ? b.home.soilEmpty : b.home.phHint}
             icon={Sprout}
           />
           <StatCard
             label={b.soil.om}
             value={soilMissing ? "—" : formatPct(soil.data?.organic_matter_pct ?? null, 1)}
+            hint={b.home.omHint}
             icon={Sprout}
           />
-          <StatCard label={b.orders.title} value={String(openOrders.length)} icon={ClipboardList} />
-          <StatCard label={b.home.spent} value={formatDZD(spent)} icon={Wallet} />
+          <StatCard
+            label={b.orders.title}
+            value={String(openOrders.length)}
+            hint={b.home.ordersHint}
+            icon={ClipboardList}
+          />
+          <StatCard
+            label={b.home.spent}
+            value={formatDZD(spent)}
+            hint={b.home.spentHint}
+            icon={Wallet}
+          />
         </div>
       )}
 
       {/* What to do next, both sides mixed. */}
       <SectionTitle>{ui.whatToDo}</SectionTitle>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {items.length === 0 ? (
-          <NextStep {...t.home.nextSteps.publish} to="/dashboard/farmer/new" icon={PlusCircle} />
-        ) : null}
         {pending.length > 0 ? (
           <NextStep
             title={t.home.nextSteps.answer.title(pending.length)}
@@ -203,7 +222,7 @@ function FarmerHome() {
               {items.slice(0, 5).map((listing) => (
                 <li key={listing.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{listing.category ?? "—"}</p>
+                    <p className="truncate font-medium">{categoryLabel(listing.category)}</p>
                     <p className="text-xs text-muted-foreground">
                       {formatKg(listing.quantity_kg)} · {formatPricePerKg(listing.price_per_kg_dzd)}
                     </p>
@@ -237,7 +256,7 @@ function FarmerHome() {
                   <div className="min-w-0">
                     <p className="truncate font-medium">{offer.company_name ?? "—"}</p>
                     <p className="text-xs text-muted-foreground">
-                      {offer.listing?.category ?? "—"} · {formatDZD(offer.total_dzd)}
+                      {categoryLabel(offer.listing?.category)} · {formatDZD(offer.total_dzd)}
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">

@@ -158,6 +158,8 @@ describe("SRS section 9 journey", () => {
     expect(screen.getAllByText(/Exemple Compost/i).length).toBeGreaterThan(0);
     expect(screen.getByText(company.home.stock)).toBeInTheDocument();
     expect(screen.getByText(company.home.ordersToHandle)).toBeInTheDocument();
-    expect(screen.getByText(ui.whatToDo)).toBeInTheDocument();
+    // The two blocks that replaced the "what to do next" list.
+    expect(screen.getByText(company.home.runningTitle)).toBeInTheDocument();
+    expect(screen.getByText(company.home.nextCollectionTitle)).toBeInTheDocument();
   });
 });

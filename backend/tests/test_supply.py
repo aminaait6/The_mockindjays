@@ -875,7 +875,7 @@ def test_radar_clusters_open_listings(
     assert cluster["listings_count"] == 2
     assert cluster["total_kg"] == 10000
     assert cluster["category"] == "manure"
-    assert body["alerts"] and "Shared collection" in body["alerts"][0]
+    assert body["alerts"] and "Collecte groupée" in body["alerts"][0]
     assert body["parameters"]["radius_km"] == 25
 
 

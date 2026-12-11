@@ -80,7 +80,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: `${brand.name} — ${brand.tagline}` },
       {
         name: "description",
-        content: `${brand.name} relie les agriculteurs algeriens, les entreprises de transformation et les acheteurs de fertilisants : un seul circuit, trois roles, chaque lot tracable.`,
+        content: brand.description,
       },
       { property: "og:title", content: brand.name },
       {

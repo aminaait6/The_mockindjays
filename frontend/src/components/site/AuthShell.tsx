@@ -1,8 +1,16 @@
+/**
+ * The frame of the sign-in and sign-up pages: the form left, a photo right.
+ *
+ * The photo is the real one from public/img/auth, not an illustration, and it
+ * carries no text of its own — the panel is decoration, so it is `alt=""` and
+ * the page reads the same without it. On a phone the column disappears
+ * entirely rather than shrinking to a stripe.
+ */
+
 import type { ReactNode } from "react";
 
 import { Logo } from "./Logo";
 import { images } from "@/lib/images";
-import { auth } from "@/lib/texts";
 
 export function AuthShell({
   title,
@@ -25,11 +33,10 @@ export function AuthShell({
       </div>
       <div className="relative hidden p-3 lg:block">
         <div className="relative size-full overflow-hidden rounded-[2.5rem]">
-          <img src={images.hero} alt="" className="absolute inset-0 size-full object-cover" />
-          <div className="absolute inset-0 bg-hero-overlay" />
-          <p className="absolute bottom-10 left-10 right-10 font-display text-3xl text-primary-foreground">
-            {auth.quote}
-          </p>
+          <img src={images.auth} alt="" className="absolute inset-0 size-full object-cover" />
+          {/* A light wash, so the photo stays a photo and the panel still
+              reads as part of the page rather than a window cut into it. */}
+          <div className="absolute inset-0 bg-linear-to-t from-primary/45 via-primary/10 to-transparent" />
         </div>
       </div>
     </div>

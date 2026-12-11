@@ -1,5 +1,10 @@
 /**
- * Production (RF-E6, RF-E7): simulate the mix, then create the batch.
+ * Production and products (RF-E6 to RF-E9), in two tabs.
+ *
+ * A lot and the product published from it are one chain of work, so they are
+ * one page: "Lots" simulates the mix and creates the batch, "Produits"
+ * publishes a finished batch for sale. They used to be two sidebar entries,
+ * which asked the company to remember which half it needed.
  *
  * The planner is a simulation on reference values, so every figure it returns
  * is labelled indicative and its assumptions are printed. A material marked
@@ -31,6 +36,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { CompanyProducts } from "@/components/dash/CompanyProducts";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, errorMessage } from "@/lib/api";
 import type { BatchInputIn, BatchPlanOut } from "@/lib/api-types";
 import { formatDate, formatKg, formatNumber, formatPct } from "@/lib/format";
@@ -179,258 +186,278 @@ function Production() {
 
   return (
     <DashLayout title={t.production.title} subtitle={t.production.subtitle}>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-6">
-          <Panel
-            title={t.production.plannerTitle}
-            description={t.production.plannerSubtitle}
-            action={<IndicativeBadge />}
-          >
-            <div className="space-y-2">
-              <Label htmlFor="process">{t.production.processType}</Label>
-              <Select
-                value={processType}
-                onValueChange={(value) => {
-                  setProcessType(value);
-                  setPlan(null);
-                }}
+      <Tabs defaultValue="batches">
+        <TabsList className="mb-6">
+          <TabsTrigger value="batches">{t.production.tabBatches}</TabsTrigger>
+          <TabsTrigger value="products">{t.production.tabProducts}</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="batches">
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="space-y-6">
+              <Panel
+                title={t.production.plannerTitle}
+                description={t.production.plannerSubtitle}
+                action={<IndicativeBadge />}
               >
-                <SelectTrigger id="process" className="h-11 rounded-full px-5">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PROCESS_TYPES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {processTypeLabels[value] ?? value}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="px-1 text-xs text-muted-foreground">{t.production.processHint}</p>
-            </div>
-
-            <h3 className="mt-6 font-display text-base font-semibold">
-              {t.production.inputs}
-              {totalKg > 0 && (
-                <span className="ml-2 text-sm font-normal text-muted-foreground">
-                  {formatKg(totalKg)}
-                </span>
-              )}
-            </h3>
-
-            {collected.length === 0 && (
-              <div className="mt-3">
-                <Notice tone="info">{t.production.noPurchased}</Notice>
-              </div>
-            )}
-
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Select value="" onValueChange={addPurchased}>
-                <SelectTrigger
-                  className="h-11 w-64 rounded-full px-5"
-                  disabled={available.length === 0}
-                  aria-label={t.production.addPurchased}
-                >
-                  <SelectValue placeholder={t.production.addPurchased} />
-                </SelectTrigger>
-                <SelectContent>
-                  {available.map((offer) => (
-                    <SelectItem key={offer.id} value={String(offer.id)}>
-                      {offer.listing?.category ?? "—"} · {formatKg(offer.quantity_kg)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 rounded-full"
-                onClick={addManual}
-              >
-                <Plus className="size-4" /> {t.production.addManual}
-              </Button>
-            </div>
-
-            {rows.length > 0 && (
-              <ul className="mt-5 space-y-3">
-                {rows.map((row) => (
-                  <li key={row.key} className="rounded-2xl border border-border bg-muted/40 p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <Pill tone={row.listingId != null ? "positive" : "neutral"}>
-                        {row.listingId != null ? t.production.purchased : t.production.manual}
-                      </Pill>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="rounded-full"
-                        onClick={() => removeRow(row.key)}
-                      >
-                        <Trash2 className="size-4" />
-                        <span className="sr-only">{t.production.remove}</span>
-                      </Button>
-                    </div>
-
-                    <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                      <div className="space-y-1.5 sm:col-span-1">
-                        <Label htmlFor={`cat-${row.key}`} className="text-xs">
-                          {fields.category}
-                        </Label>
-                        {row.listingId != null ? (
-                          <p className="pt-2 font-medium">{row.label}</p>
-                        ) : (
-                          <Select
-                            value={row.categoryId != null ? String(row.categoryId) : ""}
-                            onValueChange={(value) =>
-                              patchRow(row.key, {
-                                categoryId: Number(value),
-                                label: categoryLabel(Number(value)),
-                              })
-                            }
-                          >
-                            <SelectTrigger id={`cat-${row.key}`} className="h-11 rounded-full px-4">
-                              <SelectValue placeholder={ui.allCategories} />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {(categories.data ?? []).map((category) => (
-                                <SelectItem key={category.id} value={String(category.id)}>
-                                  {category.name_fr}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        )}
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label htmlFor={`qty-${row.key}`} className="text-xs">
-                          {t.production.quantity}
-                        </Label>
-                        <Input
-                          id={`qty-${row.key}`}
-                          type="number"
-                          min={1}
-                          value={row.quantityKg}
-                          onChange={(event) =>
-                            patchRow(row.key, { quantityKg: event.target.value })
-                          }
-                          className="h-11 rounded-full px-4"
-                        />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label htmlFor={`moist-${row.key}`} className="text-xs">
-                          {t.production.moisture}
-                        </Label>
-                        <Input
-                          id={`moist-${row.key}`}
-                          type="number"
-                          min={0}
-                          max={100}
-                          step="0.1"
-                          value={row.moisturePct}
-                          onChange={(event) =>
-                            patchRow(row.key, { moisturePct: event.target.value })
-                          }
-                          className="h-11 rounded-full px-4"
-                        />
-                      </div>
-                    </div>
-
-                    <label
-                      className="mt-3 flex min-h-11 items-center gap-3 text-sm"
-                      htmlFor={`cont-${row.key}`}
-                    >
-                      <Checkbox
-                        id={`cont-${row.key}`}
-                        checked={row.contamination}
-                        onCheckedChange={(checked) =>
-                          patchRow(row.key, { contamination: checked === true })
-                        }
-                      />
-                      {t.production.contamination}
-                    </label>
-
-                    {row.listingId == null && (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {t.production.manualHint}
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Button
-                type="button"
-                className="h-12 rounded-full"
-                disabled={validRows.length === 0 || simulate.isPending}
-                onClick={() => simulate.mutate()}
-              >
-                <FlaskConical className="size-4" /> {t.production.simulate}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-12 rounded-full"
-                disabled={validRows.length === 0 || create.isPending || plan?.blocked === true}
-                onClick={() => create.mutate()}
-              >
-                <Factory className="size-4" /> {t.production.create}
-              </Button>
-            </div>
-          </Panel>
-
-          {plan && <PlanResult plan={plan} />}
-        </div>
-
-        <Panel
-          title={t.production.batchesTitle}
-          action={<Pill tone="info">{String(batches.data?.total ?? 0)}</Pill>}
-        >
-          <QueryState
-            isPending={batches.isPending}
-            error={batches.error}
-            refetch={() => void batches.refetch()}
-            loading={<LoadingRows rows={3} />}
-            isEmpty={(batches.data?.items.length ?? 0) === 0}
-            empty={
-              <EmptyState
-                icon={Factory}
-                title={t.production.batchesEmpty.title}
-                text={t.production.batchesEmpty.text}
-              />
-            }
-          >
-            <ul className="space-y-3">
-              {(batches.data?.items ?? []).map((batch) => (
-                <li key={batch.id}>
-                  <Link
-                    to="/dashboard/company/batches/$batchId"
-                    params={{ batchId: String(batch.id) }}
-                    className="block rounded-2xl bg-muted p-4 transition-colors hover:bg-accent/50"
+                <div className="space-y-2">
+                  <Label htmlFor="process">{t.production.processType}</Label>
+                  <Select
+                    value={processType}
+                    onValueChange={(value) => {
+                      setProcessType(value);
+                      setPlan(null);
+                    }}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="font-mono text-sm font-semibold">{batch.batch_code}</p>
-                      <BatchBadge status={batch.status} />
-                    </div>
-                    <dl className="mt-3 grid grid-cols-2 gap-2">
-                      <Field label={t.production.totalQuantity}>
-                        {formatKg(batch.total_quantity_kg)}
-                      </Field>
-                      <Field label={t.production.cn}>{formatNumber(batch.cn)}</Field>
-                    </dl>
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {formatDate(batch.created_at)}
-                    </p>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </QueryState>
-        </Panel>
-      </div>
+                    <SelectTrigger id="process" className="h-11 rounded-full px-5">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PROCESS_TYPES.map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {processTypeLabels[value] ?? value}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="px-1 text-xs text-muted-foreground">{t.production.processHint}</p>
+                </div>
+
+                <h3 className="mt-6 font-display text-base font-semibold">
+                  {t.production.inputs}
+                  {totalKg > 0 && (
+                    <span className="ml-2 text-sm font-normal text-muted-foreground">
+                      {formatKg(totalKg)}
+                    </span>
+                  )}
+                </h3>
+
+                {collected.length === 0 && (
+                  <div className="mt-3">
+                    <Notice tone="info">{t.production.noPurchased}</Notice>
+                  </div>
+                )}
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Select value="" onValueChange={addPurchased}>
+                    <SelectTrigger
+                      className="h-11 w-64 rounded-full px-5"
+                      disabled={available.length === 0}
+                      aria-label={t.production.addPurchased}
+                    >
+                      <SelectValue placeholder={t.production.addPurchased} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {available.map((offer) => (
+                        <SelectItem key={offer.id} value={String(offer.id)}>
+                          {categoryLabel(categoryIdForCode(offer.listing?.category ?? null))} ·{" "}
+                          {formatKg(offer.quantity_kg)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 rounded-full"
+                    onClick={addManual}
+                  >
+                    <Plus className="size-4" /> {t.production.addManual}
+                  </Button>
+                </div>
+
+                {rows.length > 0 && (
+                  <ul className="mt-5 space-y-3">
+                    {rows.map((row) => (
+                      <li
+                        key={row.key}
+                        className="rounded-2xl border border-border bg-muted/40 p-4"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <Pill tone={row.listingId != null ? "positive" : "neutral"}>
+                            {row.listingId != null ? t.production.purchased : t.production.manual}
+                          </Pill>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="rounded-full"
+                            onClick={() => removeRow(row.key)}
+                          >
+                            <Trash2 className="size-4" />
+                            <span className="sr-only">{t.production.remove}</span>
+                          </Button>
+                        </div>
+
+                        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                          <div className="space-y-1.5 sm:col-span-1">
+                            <Label htmlFor={`cat-${row.key}`} className="text-xs">
+                              {fields.category}
+                            </Label>
+                            {row.listingId != null ? (
+                              <p className="pt-2 font-medium">{row.label}</p>
+                            ) : (
+                              <Select
+                                value={row.categoryId != null ? String(row.categoryId) : ""}
+                                onValueChange={(value) =>
+                                  patchRow(row.key, {
+                                    categoryId: Number(value),
+                                    label: categoryLabel(Number(value)),
+                                  })
+                                }
+                              >
+                                <SelectTrigger
+                                  id={`cat-${row.key}`}
+                                  className="h-11 rounded-full px-4"
+                                >
+                                  <SelectValue placeholder={ui.allCategories} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {(categories.data ?? []).map((category) => (
+                                    <SelectItem key={category.id} value={String(category.id)}>
+                                      {category.name_fr}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            )}
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <Label htmlFor={`qty-${row.key}`} className="text-xs">
+                              {t.production.quantity}
+                            </Label>
+                            <Input
+                              id={`qty-${row.key}`}
+                              type="number"
+                              min={1}
+                              value={row.quantityKg}
+                              onChange={(event) =>
+                                patchRow(row.key, { quantityKg: event.target.value })
+                              }
+                              className="h-11 rounded-full px-4"
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <Label htmlFor={`moist-${row.key}`} className="text-xs">
+                              {t.production.moisture}
+                            </Label>
+                            <Input
+                              id={`moist-${row.key}`}
+                              type="number"
+                              min={0}
+                              max={100}
+                              step="0.1"
+                              value={row.moisturePct}
+                              onChange={(event) =>
+                                patchRow(row.key, { moisturePct: event.target.value })
+                              }
+                              className="h-11 rounded-full px-4"
+                            />
+                          </div>
+                        </div>
+
+                        <label
+                          className="mt-3 flex min-h-11 items-center gap-3 text-sm"
+                          htmlFor={`cont-${row.key}`}
+                        >
+                          <Checkbox
+                            id={`cont-${row.key}`}
+                            checked={row.contamination}
+                            onCheckedChange={(checked) =>
+                              patchRow(row.key, { contamination: checked === true })
+                            }
+                          />
+                          {t.production.contamination}
+                        </label>
+
+                        {row.listingId == null && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {t.production.manualHint}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    className="h-12 rounded-full"
+                    disabled={validRows.length === 0 || simulate.isPending}
+                    onClick={() => simulate.mutate()}
+                  >
+                    <FlaskConical className="size-4" /> {t.production.simulate}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-12 rounded-full"
+                    disabled={validRows.length === 0 || create.isPending || plan?.blocked === true}
+                    onClick={() => create.mutate()}
+                  >
+                    <Factory className="size-4" /> {t.production.create}
+                  </Button>
+                </div>
+              </Panel>
+
+              {plan && <PlanResult plan={plan} />}
+            </div>
+
+            <Panel
+              title={t.production.batchesTitle}
+              action={<Pill tone="info">{String(batches.data?.total ?? 0)}</Pill>}
+            >
+              <QueryState
+                isPending={batches.isPending}
+                error={batches.error}
+                refetch={() => void batches.refetch()}
+                loading={<LoadingRows rows={3} />}
+                isEmpty={(batches.data?.items.length ?? 0) === 0}
+                empty={
+                  <EmptyState
+                    icon={Factory}
+                    title={t.production.batchesEmpty.title}
+                    text={t.production.batchesEmpty.text}
+                  />
+                }
+              >
+                <ul className="space-y-3">
+                  {(batches.data?.items ?? []).map((batch) => (
+                    <li key={batch.id}>
+                      <Link
+                        to="/dashboard/company/batches/$batchId"
+                        params={{ batchId: String(batch.id) }}
+                        className="block rounded-2xl bg-muted p-4 transition-colors hover:bg-accent/50"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="font-mono text-sm font-semibold">{batch.batch_code}</p>
+                          <BatchBadge status={batch.status} />
+                        </div>
+                        <dl className="mt-3 grid grid-cols-2 gap-2">
+                          <Field label={t.production.totalQuantity}>
+                            {formatKg(batch.total_quantity_kg)}
+                          </Field>
+                          <Field label={t.production.cn}>{formatNumber(batch.cn)}</Field>
+                        </dl>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {formatDate(batch.created_at)}
+                        </p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </QueryState>
+            </Panel>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="products">
+          <CompanyProducts />
+        </TabsContent>
+      </Tabs>
     </DashLayout>
   );
 }
@@ -451,11 +478,11 @@ function PlanResult({ plan }: { plan: BatchPlanOut }) {
         <Field label={t.production.moistureResult}>{formatPct(plan.moisture_pct)}</Field>
         {targets && (
           <>
-            <Field label="C/N cible">
+            <Field label={t.production.cnTarget}>
               {formatNumber(targets["cn_min"] as number)} –{" "}
               {formatNumber(targets["cn_max"] as number)}
             </Field>
-            <Field label="Humidite cible">
+            <Field label={t.production.moistureTarget}>
               {formatNumber(targets["moisture_min_pct"] as number)} –{" "}
               {formatNumber(targets["moisture_max_pct"] as number)} %
             </Field>

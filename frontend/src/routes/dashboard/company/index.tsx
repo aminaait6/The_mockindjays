@@ -1,33 +1,43 @@
 /**
- * Company overview: the four numbers that decide the day, then the next step.
+ * Company overview: the four numbers that decide the day, then the work.
+ *
+ * Two blocks, because they are the two things a transformer does: the lots
+ * running right now, and the next load of material to go and fetch. The
+ * scored matches and the activity feed used to sit here too, repeating the
+ * matches page and the offers page one screen away.
  *
  * `GET /matches` answers 409 when the criteria are missing, which is a real
- * state for a company registered in a hurry — the page turns it into the first
- * thing to fix instead of an error toast.
+ * state for a company registered in a hurry — the figure reads "—" rather
+ * than 0, because "no criteria" is not "no matches".
  */
 
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import {
-  ClipboardList,
-  Factory,
-  Handshake,
-  Network,
-  Package,
-  Settings2,
-  Truck,
-} from "lucide-react";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { ClipboardList, Factory, Network, Package, Truck } from "lucide-react";
 
-import { CollectionBadge, OfferBadge, OrderBadge, ScoreRing } from "@/components/dash/Badges";
-import { DashLayout, NextStep, Panel, StatCard } from "@/components/dash/DashLayout";
+import { BatchBadge, CollectionBadge, Field } from "@/components/dash/Badges";
+import { DashLayout, Panel, StatCard } from "@/components/dash/DashLayout";
 import { EmptyState, ErrorState, LoadingStats } from "@/components/dash/States";
 import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { api, ApiError } from "@/lib/api";
+import type { BatchOut, OfferOut } from "@/lib/api-types";
 import { useAuth } from "@/lib/auth";
-import { formatDZD, formatKg, formatKm } from "@/lib/format";
-import { keys } from "@/lib/queries";
+import { formatDate, formatKg, formatNumber } from "@/lib/format";
+import { categoryPhoto } from "@/lib/images";
+import { keys, useCategoryLabel } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
 import { company as t, fields, ui } from "@/lib/texts";
+
+/** Rows of the production table, and so the number of detail requests. */
+const RUNNING_ROWS = 5;
 
 export const Route = createFileRoute("/dashboard/company/")({
   head: () => pageHead(t.matches.title, t.matches.subtitle),
@@ -68,17 +78,16 @@ function CompanyHome() {
     myBatchIds.has(product.batch_id),
   );
   const activeBatches = (batches.data?.items ?? []).filter((batch) => batch.status !== "completed");
-  const completedBatches = (batches.data?.items ?? []).filter(
-    (batch) => batch.status === "completed",
-  );
-  const toCollect = (offers.data?.items ?? []).filter(
-    (offer) => offer.status === "accepted" && offer.collection_status !== "collected",
-  );
-  const collected = (offers.data?.items ?? []).filter(
-    (offer) => offer.status === "accepted" && offer.collection_status === "collected",
-  );
+  const running = activeBatches.slice(0, RUNNING_ROWS);
   const placed = (orders.data?.items ?? []).filter((order) => order.status === "placed");
   const stock = myProducts.reduce((sum, product) => sum + product.stock_kg, 0);
+
+  // Bought, accepted, not collected yet — oldest acceptance first, because
+  // that is the one that has been waiting longest.
+  const toCollect = (offers.data?.items ?? [])
+    .filter((offer) => offer.status === "accepted" && offer.collection_status !== "collected")
+    .sort((a, b) => (a.accepted_at ?? "").localeCompare(b.accepted_at ?? ""));
+  const nextCollection = toCollect[0];
 
   const loading = batches.isPending || offers.isPending || orders.isPending;
   const error = batches.error ?? offers.error ?? orders.error;
@@ -104,149 +113,172 @@ function CompanyHome() {
           <StatCard
             label={t.home.newMatches}
             value={criteriaMissing ? "—" : String(matches.data?.total ?? 0)}
+            hint={t.home.newMatchesHint}
             icon={Network}
           />
           <StatCard
             label={t.home.activeBatches}
             value={String(activeBatches.length)}
-            hint={formatKg(activeBatches.reduce((sum, b) => sum + b.total_quantity_kg, 0))}
+            hint={t.home.activeBatchesHint}
             icon={Factory}
           />
-          <StatCard label={t.home.stock} value={formatKg(stock)} icon={Package} />
+          <StatCard
+            label={t.home.stock}
+            value={formatKg(stock)}
+            hint={t.home.stockHint}
+            icon={Package}
+          />
           <StatCard
             label={t.home.ordersToHandle}
             value={String(placed.length)}
+            hint={t.home.ordersHint}
             icon={ClipboardList}
           />
         </div>
       )}
 
-      <h2 className="mb-4 mt-8 font-display text-lg font-semibold">{ui.whatToDo}</h2>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {criteriaMissing && (
-          <NextStep {...t.home.nextSteps.criteria} to="/dashboard/account" icon={Settings2} />
-        )}
-        {!criteriaMissing && (matches.data?.total ?? 0) > 0 && (
-          <NextStep
-            title={t.home.nextSteps.match.title(matches.data?.total ?? 0)}
-            text={t.home.nextSteps.match.text}
-            cta={t.home.nextSteps.match.cta}
-            to="/dashboard/company/matches"
-            icon={Network}
-          />
-        )}
-        {toCollect.length > 0 && (
-          <NextStep {...t.home.nextSteps.collect} to="/dashboard/company/offers" icon={Truck} />
-        )}
-        {collected.length > 0 && activeBatches.length === 0 && (
-          <NextStep {...t.home.nextSteps.batch} to="/dashboard/company/production" icon={Factory} />
-        )}
-        {completedBatches.length > myProducts.length && (
-          <NextStep {...t.home.nextSteps.publish} to="/dashboard/company/products" icon={Package} />
-        )}
-        {placed.length > 0 && (
-          <NextStep
-            title={t.home.nextSteps.orders.title(placed.length)}
-            text={t.home.nextSteps.orders.text}
-            cta={t.home.nextSteps.orders.cta}
-            to="/dashboard/company/orders"
-            icon={ClipboardList}
-          />
-        )}
-      </div>
-
-      <div className="mt-8 grid gap-6 xl:grid-cols-2">
-        <Panel
-          title={t.matches.title}
-          action={
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/dashboard/company/matches">{ui.all} →</Link>
-            </Button>
-          }
-        >
-          {criteriaMissing ? (
-            <EmptyState
-              icon={Settings2}
-              title={t.matches.missingCriteria.title}
-              text={t.matches.missingCriteria.text}
-              action={{ label: t.matches.missingCriteria.cta, to: "/dashboard/account" }}
-            />
-          ) : (matches.data?.items.length ?? 0) === 0 ? (
-            <EmptyState
-              icon={Network}
-              title={t.matches.empty.title}
-              text={t.matches.empty.text}
-              action={{ label: t.matches.empty.cta, to: "/dashboard/company/marketplace" }}
-            />
-          ) : (
-            <ul className="space-y-3">
-              {(matches.data?.items ?? []).map((match) => (
-                <li
-                  key={match.listing_id}
-                  className="flex items-center gap-4 rounded-2xl bg-muted p-3"
-                >
-                  <ScoreRing score={match.score} className="size-12 text-sm" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{match.category}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatKg(match.quantity_kg)} · {match.wilaya ?? "—"} ·{" "}
-                      {formatKm(match.distance_km)}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-
-        <Panel
-          title={ui.recentActivity}
-          action={
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/dashboard/company/offers">{ui.all} →</Link>
-            </Button>
-          }
-        >
-          {(offers.data?.items.length ?? 0) === 0 && (orders.data?.items.length ?? 0) === 0 ? (
-            <EmptyState
-              icon={Handshake}
-              title={t.offers.empty.title}
-              text={t.offers.empty.text}
-              action={{ label: t.offers.empty.cta, to: "/dashboard/company/matches" }}
-            />
-          ) : (
-            <ul className="divide-y divide-border">
-              {(offers.data?.items ?? []).slice(0, 4).map((offer) => (
-                <li key={`o${offer.id}`} className="flex items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{offer.listing?.category ?? "—"}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatKg(offer.quantity_kg)} · {formatDZD(offer.total_dzd)}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    <OfferBadge status={offer.status} />
-                    {offer.status === "accepted" && (
-                      <CollectionBadge status={offer.collection_status} />
-                    )}
-                  </div>
-                </li>
-              ))}
-              {(orders.data?.items ?? []).slice(0, 3).map((order) => (
-                <li key={`r${order.id}`} className="flex items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{order.product_name ?? "—"}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {fields.quantity} {formatKg(order.quantity_kg)} · {formatDZD(order.total_dzd)}
-                    </p>
-                  </div>
-                  <OrderBadge status={order.status} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
+      <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <RunningProduction batches={running} pending={batches.isPending} />
+        <NextCollection offer={nextCollection} pending={offers.isPending} />
       </div>
     </DashLayout>
+  );
+}
+
+function RunningProduction({ batches, pending }: { batches: BatchOut[]; pending: boolean }) {
+  const categoryLabel = useCategoryLabel();
+  // The list endpoint carries no inputs, so the materials of each row come
+  // from its own detail request — at most RUNNING_ROWS of them, and only for
+  // the rows actually on screen.
+  const details = useQueries({
+    queries: batches.map((batch) => ({
+      queryKey: keys.batch(batch.id),
+      queryFn: () => api.getBatch(batch.id),
+    })),
+  });
+
+  return (
+    <Panel
+      title={t.home.runningTitle}
+      description={t.home.runningSubtitle}
+      action={
+        <Button variant="ghost" size="sm" asChild>
+          <Link to="/dashboard/company/production">{t.home.runningManage} →</Link>
+        </Button>
+      }
+    >
+      {batches.length === 0 && !pending ? (
+        <EmptyState
+          icon={Factory}
+          title={t.home.runningEmpty.title}
+          text={t.home.runningEmpty.text}
+          action={{ label: t.home.runningCreate, to: "/dashboard/company/production" }}
+        />
+      ) : (
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t.home.colBatch}</TableHead>
+                <TableHead>{t.home.colInputs}</TableHead>
+                <TableHead>{t.home.colStart}</TableHead>
+                <TableHead className="text-right">{t.home.colQuantity}</TableHead>
+                <TableHead className="whitespace-nowrap text-right">{t.home.colTarget}</TableHead>
+                <TableHead>{t.home.colStatus}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {batches.map((batch, index) => {
+                const inputs = details[index]?.data?.inputs ?? [];
+                const targets = batch.targets;
+                const cnMin = targets?.["cn_min"];
+                const cnMax = targets?.["cn_max"];
+                return (
+                  <TableRow key={batch.id}>
+                    <TableCell className="font-mono text-xs font-semibold whitespace-nowrap">
+                      <Link
+                        to="/dashboard/company/batches/$batchId"
+                        params={{ batchId: String(batch.id) }}
+                        className="hover:underline"
+                      >
+                        {batch.batch_code}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="max-w-32 truncate text-muted-foreground">
+                      {inputs.length === 0
+                        ? "—"
+                        : inputs.map((input) => categoryLabel(input.category_code)).join(", ")}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">
+                      {formatDate(batch.created_at)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatKg(batch.total_quantity_kg)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-muted-foreground">
+                      {typeof cnMin === "number" && typeof cnMax === "number"
+                        ? `${formatNumber(batch.cn)} / ${formatNumber(cnMin)}–${formatNumber(cnMax)}`
+                        : formatNumber(batch.cn)}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <BatchBadge status={batch.status} />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function NextCollection({ offer, pending }: { offer: OfferOut | undefined; pending: boolean }) {
+  const categoryLabel = useCategoryLabel();
+  if (!offer) {
+    return (
+      <Panel title={t.home.nextCollectionTitle}>
+        {!pending && (
+          <EmptyState
+            icon={Truck}
+            title={t.home.nextCollectionEmpty.title}
+            text={t.home.nextCollectionEmpty.text}
+            action={{ label: t.home.nextCollectionCta, to: "/dashboard/company/offers" }}
+          />
+        )}
+      </Panel>
+    );
+  }
+
+  const category = offer.listing?.category ?? null;
+
+  return (
+    <Panel title={t.home.nextCollectionTitle}>
+      <div className="overflow-hidden rounded-2xl">
+        <img
+          src={categoryPhoto(category)}
+          alt=""
+          loading="lazy"
+          className="aspect-[16/9] w-full object-cover"
+        />
+      </div>
+
+      <dl className="mt-4 grid grid-cols-2 gap-4">
+        <Field label={fields.category}>{categoryLabel(category)}</Field>
+        <Field label={fields.quantity}>{formatKg(offer.quantity_kg)}</Field>
+        <Field label={fields.wilaya}>{offer.listing?.wilaya ?? "—"}</Field>
+        <Field label={t.home.nextCollectionAccepted}>
+          {offer.accepted_at ? formatDate(offer.accepted_at) : "—"}
+        </Field>
+      </dl>
+
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <CollectionBadge status={offer.collection_status} />
+        <Button variant="outline" className="min-h-11 rounded-full" asChild>
+          <Link to="/dashboard/company/offers">{t.home.nextCollectionCta}</Link>
+        </Button>
+      </div>
+    </Panel>
   );
 }

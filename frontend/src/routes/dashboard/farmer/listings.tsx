@@ -35,7 +35,7 @@ import { api, errorMessage, imageUrl, PAGE_SIZE } from "@/lib/api";
 import type { ListingOut, ListingStatus } from "@/lib/api-types";
 import { categoryImage } from "@/lib/images";
 import { formatDate, formatDZD, formatKg, formatPricePerKg } from "@/lib/format";
-import { keys } from "@/lib/queries";
+import { keys, useCategoryLabel } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
 import {
   disposalLabels,
@@ -129,6 +129,7 @@ function MyListings() {
 }
 
 function ListingCard({ listing }: { listing: ListingOut }) {
+  const categoryLabel = useCategoryLabel();
   const queryClient = useQueryClient();
   const photo = imageUrl(listing);
   const editable = listing.status === "open";
@@ -156,7 +157,7 @@ function ListingCard({ listing }: { listing: ListingOut }) {
         />
         <span className="absolute left-3 top-3">
           <Pill tone="neutral" className="bg-card/90 text-golden">
-            {listing.category ?? "—"}
+            {categoryLabel(listing.category)}
           </Pill>
         </span>
         <span className="absolute right-3 top-3">

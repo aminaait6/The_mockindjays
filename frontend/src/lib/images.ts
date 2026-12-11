@@ -33,16 +33,32 @@ export const landing = {
 } as const;
 
 export const images = {
-  hero: "/img/hero.svg",
+  /** The sign-in and sign-up panel. A real photograph, not a drawing. */
+  auth: "/img/auth/auth.jpg",
   palm: "/img/palm.svg",
   olive: "/img/olive.svg",
   manure: "/img/manure.svg",
   veg: "/img/veg.svg",
-  fert: "/img/fert.svg",
-  farmer: "/img/farmer.svg",
 } as const;
 
-/** Picture that best illustrates a waste category code (GET /categories). */
+/**
+ * Photograph that best illustrates a waste category code (GET /categories).
+ *
+ * Used where the real photo of a listing is not at hand — the next collection
+ * on the company's home, say, which knows the category but not the listing's
+ * own picture. Falls back to the drawing below for the categories the
+ * landing set has no photograph of.
+ */
+export function categoryPhoto(code: string | null | undefined): string {
+  if (!code) return categoryImage(code);
+  if (code.includes("palm") || code.includes("date")) return landing.waste.palm;
+  if (code.includes("olive")) return landing.waste.olive;
+  if (code.includes("manure") || code.includes("poultry")) return landing.waste.manure;
+  if (code.includes("straw") || code.includes("cereal")) return landing.waste.straw;
+  return categoryImage(code);
+}
+
+/** Drawing that best illustrates a waste category code (GET /categories). */
 export function categoryImage(code: string | null | undefined): string {
   if (!code) return images.manure;
   if (code.includes("palm") || code.includes("date")) return images.palm;

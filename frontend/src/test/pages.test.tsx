@@ -10,12 +10,21 @@
  * Skipped when no API answers; see src/test/harness.tsx.
  */
 
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect } from "vitest";
 
 import { ACCOUNTS, itWithApi as it, openPage, signIn } from "./harness";
 import { api, setToken } from "@/lib/api";
-import { admin, auth, buyer, company, passport as passportText, supplier, ui } from "@/lib/texts";
+import {
+  admin,
+  auth,
+  buyer,
+  company,
+  notices,
+  passport as passportText,
+  supplier,
+  ui,
+} from "@/lib/texts";
 
 const TIMEOUT = 20_000;
 
@@ -80,17 +89,16 @@ describe("Supplier pages", () => {
 });
 
 describe("Company pages", () => {
-  it("matches shows a score, its breakdown and the criteria used", async () => {
+  it("matches shows its filters, a score and the criteria used", async () => {
     const { Route } = await import("@/routes/dashboard/company/matches");
     await openPage(ACCOUNTS.company, Route.options.component as () => React.ReactNode);
 
     await appear(company.matches.criteriaTitle);
-  }, 30_000);
-
-  it("marketplace lists open listings from the API", async () => {
-    const { Route } = await import("@/routes/dashboard/company/marketplace");
-    await openPage(ACCOUNTS.company, Route.options.component as () => React.ReactNode);
-
+    // The filters the old "mati\u00e8re disponible" page used to carry.
+    expect(screen.getByText(company.matches.filtersTitle)).toBeInTheDocument();
+    expect(screen.getByText(company.matches.maxDistance)).toBeInTheDocument();
+    expect(screen.getByText(company.matches.minScore)).toBeInTheDocument();
+    // A real listing from the demo data, scored.
     await appear(/Biskra/i);
   }, 30_000);
 
@@ -109,10 +117,11 @@ describe("Company pages", () => {
     await appear(/DZ-\d{4}-\d+/);
   }, 30_000);
 
-  it("products lists the company's own products", async () => {
-    const { Route } = await import("@/routes/dashboard/company/products");
+  it("the products tab lists the company's own products", async () => {
+    const { Route } = await import("@/routes/dashboard/company/production");
     await openPage(ACCOUNTS.company, Route.options.component as () => React.ReactNode);
 
+    fireEvent.click(await screen.findByRole("tab", { name: company.production.tabProducts }));
     await appear(/Compost/i);
   }, 30_000);
 
@@ -123,11 +132,17 @@ describe("Company pages", () => {
     await appear(company.orders.title);
   }, 30_000);
 
-  it("impact shows the company's own report", async () => {
+  it("impact shows the four figures and nothing more", async () => {
     const { Route } = await import("@/routes/dashboard/company/impact");
     await openPage(ACCOUNTS.company, Route.options.component as () => React.ReactNode);
 
-    await appear(company.impact.regionalTitle);
+    await appear(company.impact.valorised);
+    expect(screen.getByText(company.impact.transactions)).toBeInTheDocument();
+    expect(screen.getByText(company.impact.diverted)).toBeInTheDocument();
+    expect(screen.getByText(company.impact.co2)).toBeInTheDocument();
+    expect(screen.getByText(notices.estimates)).toBeInTheDocument();
+    // Four figures and the one grey line: nothing else on the page.
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
   }, 30_000);
 
   it("batch detail shows the batch code, its inputs and its records", async () => {

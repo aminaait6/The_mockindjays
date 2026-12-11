@@ -19,7 +19,7 @@ export function LogoMark({ className }: { className?: string | undefined }) {
       alt=""
       width={40}
       height={40}
-      className={cn("size-9 shrink-0 object-contain", className)}
+      className={cn("size-10 shrink-0 object-contain", className)}
     />
   );
 }

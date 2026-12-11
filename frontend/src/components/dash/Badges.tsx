@@ -124,11 +124,11 @@ export const IndicativeBadge = ({ label = notices.indicative }: { label?: string
 export function LabBadge({ verified }: { verified: boolean }) {
   return verified ? (
     <Pill tone="positive">
-      <BadgeCheck className="size-3.5" /> Composition verifiee
+      <BadgeCheck className="size-3.5" /> {notices.labVerified}
     </Pill>
   ) : (
     <Pill tone="warning">
-      <Clock className="size-3.5" /> En attente de verification
+      <Clock className="size-3.5" /> {notices.labPending}
     </Pill>
   );
 }
@@ -222,7 +222,7 @@ export function Field({
   return (
     <div className="min-w-0">
       <dt className="text-xs uppercase tracking-wider text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 font-medium text-foreground">{children}</dd>
+      <dd className="mt-0.5 font-medium break-words text-foreground">{children}</dd>
       {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );

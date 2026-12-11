@@ -28,7 +28,7 @@ import {
 import { api, errorMessage, PAGE_SIZE } from "@/lib/api";
 import type { CollectionStatus, OfferOut, OfferStatus } from "@/lib/api-types";
 import { formatDateTime, formatDZD, formatKg, formatPricePerKg } from "@/lib/format";
-import { keys } from "@/lib/queries";
+import { keys, useCategoryLabel } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
 import { collectionStatusLabels, company as t, fields, offerStatusLabels, ui } from "@/lib/texts";
 
@@ -115,6 +115,7 @@ function CompanyOffers() {
 }
 
 function OfferRow({ offer }: { offer: OfferOut }) {
+  const categoryLabel = useCategoryLabel();
   const queryClient = useQueryClient();
 
   const withdraw = useMutation({
@@ -140,7 +141,9 @@ function OfferRow({ offer }: { offer: OfferOut }) {
     <div className="rounded-3xl border border-border bg-muted/40 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-display text-base font-semibold">{offer.listing?.category ?? "—"}</p>
+          <p className="font-display text-base font-semibold">
+            {categoryLabel(offer.listing?.category)}
+          </p>
           <p className="text-xs text-muted-foreground">{formatDateTime(offer.created_at)}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">

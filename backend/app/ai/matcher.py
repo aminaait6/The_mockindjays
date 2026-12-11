@@ -321,8 +321,9 @@ def cluster_alerts(
     for cluster in clusters:
         if len(cluster.listing_ids) >= min_listings:
             alerts.append(
-                f"Shared collection opportunity: {len(cluster.listing_ids)} listings of "
-                f"{cluster.category} totalling {cluster.total_kg:g} kg within {radius_km:g} km."
+                f"Collecte groupée possible : {len(cluster.listing_ids)} annonces de "
+                f"{cluster.category} totalisant {cluster.total_kg:g} kg dans un rayon de "
+                f"{radius_km:g} km."
             )
     return alerts
 

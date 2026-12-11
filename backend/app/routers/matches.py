@@ -30,7 +30,10 @@ router = APIRouter(tags=["matching"])
 CODE_PROFILE_INCOMPLETE = "COMPANY_CRITERIA_MISSING"
 
 #: A matcher explanation is a template, never a model sentence.
-DISCLAIMER = "Indicative ranking. Criteria and weights are shown and editable."
+DISCLAIMER = (
+    "Classement indicatif. Les critères et les poids du calcul sont affichés "
+    "et modifiables."
+)
 
 
 # --------------------------------------------------------------------------- #

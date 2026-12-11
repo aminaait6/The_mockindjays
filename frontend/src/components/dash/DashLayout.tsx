@@ -26,9 +26,7 @@ import {
   Leaf,
   LogOut,
   Network,
-  Package,
   PlusCircle,
-  ScanSearch,
   ShoppingBag,
   Sprout,
   Store,
@@ -94,11 +92,6 @@ const navByRole: Record<UserRole, NavGroup[]> = {
       title: dash.groups.buyWaste,
       items: [
         { to: "/dashboard/company/matches", label: dash.nav.company.matches, icon: Network },
-        {
-          to: "/dashboard/company/marketplace",
-          label: dash.nav.company.marketplace,
-          icon: ScanSearch,
-        },
         { to: "/dashboard/company/offers", label: dash.nav.company.offers, icon: Handshake },
       ],
     },
@@ -106,7 +99,6 @@ const navByRole: Record<UserRole, NavGroup[]> = {
       title: dash.groups.sellFertilizer,
       items: [
         { to: "/dashboard/company/production", label: dash.nav.company.production, icon: Factory },
-        { to: "/dashboard/company/products", label: dash.nav.company.products, icon: Package },
         { to: "/dashboard/company/orders", label: dash.nav.company.orders, icon: ClipboardList },
       ],
     },

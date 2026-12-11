@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { api, errorMessage, PAGE_SIZE } from "@/lib/api";
 import type { CollectionStatus, OfferOut } from "@/lib/api-types";
 import { formatDateTime, formatDZD, formatKg, formatPricePerKg } from "@/lib/format";
-import { keys } from "@/lib/queries";
+import { keys, useCategoryLabel } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
 import { collectionStatusLabels, fields, supplier as t } from "@/lib/texts";
 
@@ -33,6 +33,7 @@ export const Route = createFileRoute("/dashboard/farmer/offers")({
 });
 
 function SupplierOffers() {
+  const categoryLabel = useCategoryLabel();
   const [page, setPage] = useState(1);
   const params = { page, page_size: PAGE_SIZE };
   const query = useQuery({
@@ -100,7 +101,7 @@ function SupplierOffers() {
                     <div className="min-w-0">
                       <p className="truncate font-medium">{offer.company_name ?? "—"}</p>
                       <p className="text-xs text-muted-foreground">
-                        {offer.listing?.category ?? "—"} · {formatKg(offer.quantity_kg)} ·{" "}
+                        {categoryLabel(offer.listing?.category)} · {formatKg(offer.quantity_kg)} ·{" "}
                         {formatDZD(offer.total_dzd)}
                       </p>
                     </div>
@@ -132,6 +133,7 @@ function SupplierOffers() {
 }
 
 function OfferRow({ offer }: { offer: OfferOut }) {
+  const categoryLabel = useCategoryLabel();
   const queryClient = useQueryClient();
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: keys.offers });
@@ -162,7 +164,7 @@ function OfferRow({ offer }: { offer: OfferOut }) {
         <div className="min-w-0">
           <p className="font-display text-base font-semibold">{offer.company_name ?? "—"}</p>
           <p className="text-xs text-muted-foreground">
-            {formatDateTime(offer.created_at)} · {offer.listing?.category ?? "—"}
+            {formatDateTime(offer.created_at)} · {categoryLabel(offer.listing?.category)}
           </p>
         </div>
         <Pill tone="info">{formatDZD(offer.total_dzd)}</Pill>
@@ -211,6 +213,7 @@ function OfferRow({ offer }: { offer: OfferOut }) {
 }
 
 function CollectionTracker({ offer }: { offer: OfferOut }) {
+  const categoryLabel = useCategoryLabel();
   const queryClient = useQueryClient();
   const current = COLLECTION_FLOW.indexOf(offer.collection_status);
 
@@ -227,7 +230,7 @@ function CollectionTracker({ offer }: { offer: OfferOut }) {
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-medium">
-          {offer.listing?.category ?? "—"} · {formatKg(offer.quantity_kg)}
+          {categoryLabel(offer.listing?.category)} · {formatKg(offer.quantity_kg)}
         </p>
         <p className="text-xs text-muted-foreground">{offer.company_name ?? "—"}</p>
       </div>
