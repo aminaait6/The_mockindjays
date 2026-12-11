@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+
+import { brand } from "@/lib/texts";
 import { cn } from "@/lib/utils";
 
 export function LogoMark({ className }: { className?: string }) {
@@ -15,8 +17,13 @@ export function Logo({ light = false }: { light?: boolean }) {
   return (
     <Link to="/" className="flex items-center gap-2">
       <LogoMark />
-      <span className={cn("font-display text-lg font-semibold tracking-tight", light ? "text-primary-foreground" : "text-primary")}>
-        DZ Circular
+      <span
+        className={cn(
+          "font-display text-lg font-semibold tracking-tight",
+          light ? "text-primary-foreground" : "text-primary",
+        )}
+      >
+        {brand.name}
       </span>
     </Link>
   );

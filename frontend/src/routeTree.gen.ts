@@ -11,19 +11,22 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
-import { Route as CartRouteImport } from './routes/cart'
-import { Route as FertilizersRouteImport } from './routes/fertilizers'
+import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
-import { Route as WasteRouteImport } from './routes/waste'
-import { Route as AiAdvisorRouteImport } from './routes/ai/advisor'
-import { Route as AiMatcherRouteImport } from './routes/ai/matcher'
-import { Route as AiWasteRouteImport } from './routes/ai/waste'
+import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
+import { Route as DashboardAccountRouteImport } from './routes/dashboard/account'
+import { Route as DashboardAdminRouteImport } from './routes/dashboard/admin'
 import { Route as DashboardBuyerRouteImport } from './routes/dashboard/buyer'
 import { Route as DashboardCompanyRouteImport } from './routes/dashboard/company'
 import { Route as DashboardSupplierRouteImport } from './routes/dashboard/supplier'
-import { Route as ProductIdRouteImport } from './routes/product.$id'
+import { Route as PassportSlugRouteImport } from './routes/passport.$slug'
+import { Route as DashboardSupplierIndexRouteImport } from './routes/dashboard/supplier/index'
+import { Route as DashboardSupplierImpactRouteImport } from './routes/dashboard/supplier/impact'
+import { Route as DashboardSupplierListingsRouteImport } from './routes/dashboard/supplier/listings'
+import { Route as DashboardSupplierNewRouteImport } from './routes/dashboard/supplier/new'
+import { Route as DashboardSupplierOffersRouteImport } from './routes/dashboard/supplier/offers'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -35,14 +38,9 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CartRoute = CartRouteImport.update({
-  id: '/cart',
-  path: '/cart',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FertilizersRoute = FertilizersRouteImport.update({
-  id: '/fertilizers',
-  path: '/fertilizers',
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HowItWorksRoute = HowItWorksRouteImport.update({
@@ -60,169 +58,196 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WasteRoute = WasteRouteImport.update({
-  id: '/waste',
-  path: '/waste',
-  getParentRoute: () => rootRouteImport,
+const DashboardIndexRoute = DashboardIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardRoute,
 } as any)
-const AiAdvisorRoute = AiAdvisorRouteImport.update({
-  id: '/ai/advisor',
-  path: '/ai/advisor',
-  getParentRoute: () => rootRouteImport,
+const DashboardAccountRoute = DashboardAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => DashboardRoute,
 } as any)
-const AiMatcherRoute = AiMatcherRouteImport.update({
-  id: '/ai/matcher',
-  path: '/ai/matcher',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AiWasteRoute = AiWasteRouteImport.update({
-  id: '/ai/waste',
-  path: '/ai/waste',
-  getParentRoute: () => rootRouteImport,
+const DashboardAdminRoute = DashboardAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardBuyerRoute = DashboardBuyerRouteImport.update({
-  id: '/dashboard/buyer',
-  path: '/dashboard/buyer',
-  getParentRoute: () => rootRouteImport,
+  id: '/buyer',
+  path: '/buyer',
+  getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardCompanyRoute = DashboardCompanyRouteImport.update({
-  id: '/dashboard/company',
-  path: '/dashboard/company',
-  getParentRoute: () => rootRouteImport,
+  id: '/company',
+  path: '/company',
+  getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardSupplierRoute = DashboardSupplierRouteImport.update({
-  id: '/dashboard/supplier',
-  path: '/dashboard/supplier',
+  id: '/supplier',
+  path: '/supplier',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const PassportSlugRoute = PassportSlugRouteImport.update({
+  id: '/passport/$slug',
+  path: '/passport/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProductIdRoute = ProductIdRouteImport.update({
-  id: '/product/$id',
-  path: '/product/$id',
-  getParentRoute: () => rootRouteImport,
+const DashboardSupplierIndexRoute = DashboardSupplierIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardSupplierRoute,
+} as any)
+const DashboardSupplierImpactRoute = DashboardSupplierImpactRouteImport.update({
+  id: '/impact',
+  path: '/impact',
+  getParentRoute: () => DashboardSupplierRoute,
+} as any)
+const DashboardSupplierListingsRoute =
+  DashboardSupplierListingsRouteImport.update({
+    id: '/listings',
+    path: '/listings',
+    getParentRoute: () => DashboardSupplierRoute,
+  } as any)
+const DashboardSupplierNewRoute = DashboardSupplierNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => DashboardSupplierRoute,
+} as any)
+const DashboardSupplierOffersRoute = DashboardSupplierOffersRouteImport.update({
+  id: '/offers',
+  path: '/offers',
+  getParentRoute: () => DashboardSupplierRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/cart': typeof CartRoute
-  '/fertilizers': typeof FertilizersRoute
+  '/dashboard': typeof DashboardRouteWithChildren
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
-  '/waste': typeof WasteRoute
-  '/ai/advisor': typeof AiAdvisorRoute
-  '/ai/matcher': typeof AiMatcherRoute
-  '/ai/waste': typeof AiWasteRoute
+  '/dashboard/account': typeof DashboardAccountRoute
+  '/dashboard/admin': typeof DashboardAdminRoute
   '/dashboard/buyer': typeof DashboardBuyerRoute
   '/dashboard/company': typeof DashboardCompanyRoute
-  '/dashboard/supplier': typeof DashboardSupplierRoute
-  '/product/$id': typeof ProductIdRoute
+  '/dashboard/supplier': typeof DashboardSupplierRouteWithChildren
+  '/passport/$slug': typeof PassportSlugRoute
+  '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/supplier/impact': typeof DashboardSupplierImpactRoute
+  '/dashboard/supplier/listings': typeof DashboardSupplierListingsRoute
+  '/dashboard/supplier/new': typeof DashboardSupplierNewRoute
+  '/dashboard/supplier/offers': typeof DashboardSupplierOffersRoute
+  '/dashboard/supplier/': typeof DashboardSupplierIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/cart': typeof CartRoute
-  '/fertilizers': typeof FertilizersRoute
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
-  '/waste': typeof WasteRoute
-  '/ai/advisor': typeof AiAdvisorRoute
-  '/ai/matcher': typeof AiMatcherRoute
-  '/ai/waste': typeof AiWasteRoute
+  '/dashboard/account': typeof DashboardAccountRoute
+  '/dashboard/admin': typeof DashboardAdminRoute
   '/dashboard/buyer': typeof DashboardBuyerRoute
   '/dashboard/company': typeof DashboardCompanyRoute
-  '/dashboard/supplier': typeof DashboardSupplierRoute
-  '/product/$id': typeof ProductIdRoute
+  '/passport/$slug': typeof PassportSlugRoute
+  '/dashboard': typeof DashboardIndexRoute
+  '/dashboard/supplier/impact': typeof DashboardSupplierImpactRoute
+  '/dashboard/supplier/listings': typeof DashboardSupplierListingsRoute
+  '/dashboard/supplier/new': typeof DashboardSupplierNewRoute
+  '/dashboard/supplier/offers': typeof DashboardSupplierOffersRoute
+  '/dashboard/supplier': typeof DashboardSupplierIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/cart': typeof CartRoute
-  '/fertilizers': typeof FertilizersRoute
+  '/dashboard': typeof DashboardRouteWithChildren
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
-  '/waste': typeof WasteRoute
-  '/ai/advisor': typeof AiAdvisorRoute
-  '/ai/matcher': typeof AiMatcherRoute
-  '/ai/waste': typeof AiWasteRoute
+  '/dashboard/account': typeof DashboardAccountRoute
+  '/dashboard/admin': typeof DashboardAdminRoute
   '/dashboard/buyer': typeof DashboardBuyerRoute
   '/dashboard/company': typeof DashboardCompanyRoute
-  '/dashboard/supplier': typeof DashboardSupplierRoute
-  '/product/$id': typeof ProductIdRoute
+  '/dashboard/supplier': typeof DashboardSupplierRouteWithChildren
+  '/passport/$slug': typeof PassportSlugRoute
+  '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/supplier/impact': typeof DashboardSupplierImpactRoute
+  '/dashboard/supplier/listings': typeof DashboardSupplierListingsRoute
+  '/dashboard/supplier/new': typeof DashboardSupplierNewRoute
+  '/dashboard/supplier/offers': typeof DashboardSupplierOffersRoute
+  '/dashboard/supplier/': typeof DashboardSupplierIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/about'
-    | '/cart'
-    | '/fertilizers'
+    | '/dashboard'
     | '/how-it-works'
     | '/login'
     | '/register'
-    | '/waste'
-    | '/ai/advisor'
-    | '/ai/matcher'
-    | '/ai/waste'
+    | '/dashboard/account'
+    | '/dashboard/admin'
     | '/dashboard/buyer'
     | '/dashboard/company'
     | '/dashboard/supplier'
-    | '/product/$id'
+    | '/passport/$slug'
+    | '/dashboard/'
+    | '/dashboard/supplier/impact'
+    | '/dashboard/supplier/listings'
+    | '/dashboard/supplier/new'
+    | '/dashboard/supplier/offers'
+    | '/dashboard/supplier/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
-    | '/cart'
-    | '/fertilizers'
     | '/how-it-works'
     | '/login'
     | '/register'
-    | '/waste'
-    | '/ai/advisor'
-    | '/ai/matcher'
-    | '/ai/waste'
+    | '/dashboard/account'
+    | '/dashboard/admin'
     | '/dashboard/buyer'
     | '/dashboard/company'
+    | '/passport/$slug'
+    | '/dashboard'
+    | '/dashboard/supplier/impact'
+    | '/dashboard/supplier/listings'
+    | '/dashboard/supplier/new'
+    | '/dashboard/supplier/offers'
     | '/dashboard/supplier'
-    | '/product/$id'
   id:
     | '__root__'
     | '/'
     | '/about'
-    | '/cart'
-    | '/fertilizers'
+    | '/dashboard'
     | '/how-it-works'
     | '/login'
     | '/register'
-    | '/waste'
-    | '/ai/advisor'
-    | '/ai/matcher'
-    | '/ai/waste'
+    | '/dashboard/account'
+    | '/dashboard/admin'
     | '/dashboard/buyer'
     | '/dashboard/company'
     | '/dashboard/supplier'
-    | '/product/$id'
+    | '/passport/$slug'
+    | '/dashboard/'
+    | '/dashboard/supplier/impact'
+    | '/dashboard/supplier/listings'
+    | '/dashboard/supplier/new'
+    | '/dashboard/supplier/offers'
+    | '/dashboard/supplier/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
-  CartRoute: typeof CartRoute
-  FertilizersRoute: typeof FertilizersRoute
+  DashboardRoute: typeof DashboardRouteWithChildren
   HowItWorksRoute: typeof HowItWorksRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
-  WasteRoute: typeof WasteRoute
-  AiAdvisorRoute: typeof AiAdvisorRoute
-  AiMatcherRoute: typeof AiMatcherRoute
-  AiWasteRoute: typeof AiWasteRoute
-  DashboardBuyerRoute: typeof DashboardBuyerRoute
-  DashboardCompanyRoute: typeof DashboardCompanyRoute
-  DashboardSupplierRoute: typeof DashboardSupplierRoute
-  ProductIdRoute: typeof ProductIdRoute
+  PassportSlugRoute: typeof PassportSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -241,18 +266,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/cart': {
-      id: '/cart'
-      path: '/cart'
-      fullPath: '/cart'
-      preLoaderRoute: typeof CartRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/fertilizers': {
-      id: '/fertilizers'
-      path: '/fertilizers'
-      fullPath: '/fertilizers'
-      preLoaderRoute: typeof FertilizersRouteImport
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/how-it-works': {
@@ -276,81 +294,142 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/waste': {
-      id: '/waste'
-      path: '/waste'
-      fullPath: '/waste'
-      preLoaderRoute: typeof WasteRouteImport
-      parentRoute: typeof rootRouteImport
+    '/dashboard/': {
+      id: '/dashboard/'
+      path: '/'
+      fullPath: '/dashboard/'
+      preLoaderRoute: typeof DashboardIndexRouteImport
+      parentRoute: typeof DashboardRoute
     }
-    '/ai/advisor': {
-      id: '/ai/advisor'
-      path: '/ai/advisor'
-      fullPath: '/ai/advisor'
-      preLoaderRoute: typeof AiAdvisorRouteImport
-      parentRoute: typeof rootRouteImport
+    '/dashboard/account': {
+      id: '/dashboard/account'
+      path: '/account'
+      fullPath: '/dashboard/account'
+      preLoaderRoute: typeof DashboardAccountRouteImport
+      parentRoute: typeof DashboardRoute
     }
-    '/ai/matcher': {
-      id: '/ai/matcher'
-      path: '/ai/matcher'
-      fullPath: '/ai/matcher'
-      preLoaderRoute: typeof AiMatcherRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ai/waste': {
-      id: '/ai/waste'
-      path: '/ai/waste'
-      fullPath: '/ai/waste'
-      preLoaderRoute: typeof AiWasteRouteImport
-      parentRoute: typeof rootRouteImport
+    '/dashboard/admin': {
+      id: '/dashboard/admin'
+      path: '/admin'
+      fullPath: '/dashboard/admin'
+      preLoaderRoute: typeof DashboardAdminRouteImport
+      parentRoute: typeof DashboardRoute
     }
     '/dashboard/buyer': {
       id: '/dashboard/buyer'
-      path: '/dashboard/buyer'
+      path: '/buyer'
       fullPath: '/dashboard/buyer'
       preLoaderRoute: typeof DashboardBuyerRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof DashboardRoute
     }
     '/dashboard/company': {
       id: '/dashboard/company'
-      path: '/dashboard/company'
+      path: '/company'
       fullPath: '/dashboard/company'
       preLoaderRoute: typeof DashboardCompanyRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof DashboardRoute
     }
     '/dashboard/supplier': {
       id: '/dashboard/supplier'
-      path: '/dashboard/supplier'
+      path: '/supplier'
       fullPath: '/dashboard/supplier'
       preLoaderRoute: typeof DashboardSupplierRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/passport/$slug': {
+      id: '/passport/$slug'
+      path: '/passport/$slug'
+      fullPath: '/passport/$slug'
+      preLoaderRoute: typeof PassportSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/product/$id': {
-      id: '/product/$id'
-      path: '/product/$id'
-      fullPath: '/product/$id'
-      preLoaderRoute: typeof ProductIdRouteImport
-      parentRoute: typeof rootRouteImport
+    '/dashboard/supplier/': {
+      id: '/dashboard/supplier/'
+      path: '/'
+      fullPath: '/dashboard/supplier/'
+      preLoaderRoute: typeof DashboardSupplierIndexRouteImport
+      parentRoute: typeof DashboardSupplierRoute
+    }
+    '/dashboard/supplier/impact': {
+      id: '/dashboard/supplier/impact'
+      path: '/impact'
+      fullPath: '/dashboard/supplier/impact'
+      preLoaderRoute: typeof DashboardSupplierImpactRouteImport
+      parentRoute: typeof DashboardSupplierRoute
+    }
+    '/dashboard/supplier/listings': {
+      id: '/dashboard/supplier/listings'
+      path: '/listings'
+      fullPath: '/dashboard/supplier/listings'
+      preLoaderRoute: typeof DashboardSupplierListingsRouteImport
+      parentRoute: typeof DashboardSupplierRoute
+    }
+    '/dashboard/supplier/new': {
+      id: '/dashboard/supplier/new'
+      path: '/new'
+      fullPath: '/dashboard/supplier/new'
+      preLoaderRoute: typeof DashboardSupplierNewRouteImport
+      parentRoute: typeof DashboardSupplierRoute
+    }
+    '/dashboard/supplier/offers': {
+      id: '/dashboard/supplier/offers'
+      path: '/offers'
+      fullPath: '/dashboard/supplier/offers'
+      preLoaderRoute: typeof DashboardSupplierOffersRouteImport
+      parentRoute: typeof DashboardSupplierRoute
     }
   }
 }
 
+interface DashboardSupplierRouteChildren {
+  DashboardSupplierImpactRoute: typeof DashboardSupplierImpactRoute
+  DashboardSupplierListingsRoute: typeof DashboardSupplierListingsRoute
+  DashboardSupplierNewRoute: typeof DashboardSupplierNewRoute
+  DashboardSupplierOffersRoute: typeof DashboardSupplierOffersRoute
+  DashboardSupplierIndexRoute: typeof DashboardSupplierIndexRoute
+}
+
+const DashboardSupplierRouteChildren: DashboardSupplierRouteChildren = {
+  DashboardSupplierImpactRoute: DashboardSupplierImpactRoute,
+  DashboardSupplierListingsRoute: DashboardSupplierListingsRoute,
+  DashboardSupplierNewRoute: DashboardSupplierNewRoute,
+  DashboardSupplierOffersRoute: DashboardSupplierOffersRoute,
+  DashboardSupplierIndexRoute: DashboardSupplierIndexRoute,
+}
+
+const DashboardSupplierRouteWithChildren =
+  DashboardSupplierRoute._addFileChildren(DashboardSupplierRouteChildren)
+
+interface DashboardRouteChildren {
+  DashboardAccountRoute: typeof DashboardAccountRoute
+  DashboardAdminRoute: typeof DashboardAdminRoute
+  DashboardBuyerRoute: typeof DashboardBuyerRoute
+  DashboardCompanyRoute: typeof DashboardCompanyRoute
+  DashboardSupplierRoute: typeof DashboardSupplierRouteWithChildren
+  DashboardIndexRoute: typeof DashboardIndexRoute
+}
+
+const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardAccountRoute: DashboardAccountRoute,
+  DashboardAdminRoute: DashboardAdminRoute,
+  DashboardBuyerRoute: DashboardBuyerRoute,
+  DashboardCompanyRoute: DashboardCompanyRoute,
+  DashboardSupplierRoute: DashboardSupplierRouteWithChildren,
+  DashboardIndexRoute: DashboardIndexRoute,
+}
+
+const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
+  DashboardRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
-  CartRoute: CartRoute,
-  FertilizersRoute: FertilizersRoute,
+  DashboardRoute: DashboardRouteWithChildren,
   HowItWorksRoute: HowItWorksRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
-  WasteRoute: WasteRoute,
-  AiAdvisorRoute: AiAdvisorRoute,
-  AiMatcherRoute: AiMatcherRoute,
-  AiWasteRoute: AiWasteRoute,
-  DashboardBuyerRoute: DashboardBuyerRoute,
-  DashboardCompanyRoute: DashboardCompanyRoute,
-  DashboardSupplierRoute: DashboardSupplierRoute,
-  ProductIdRoute: ProductIdRoute,
+  PassportSlugRoute: PassportSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

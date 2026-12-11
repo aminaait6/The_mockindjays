@@ -1,37 +1,87 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
+
+import { AuthShell } from "@/components/site/AuthShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AuthShell } from "@/components/site/AuthShell";
+import { roleHome, useAuth } from "@/lib/auth";
+import { errorMessage } from "@/lib/api";
 import { pageHead } from "@/lib/seo";
-
-const dashFor = { supplier: "/dashboard/supplier", company: "/dashboard/company", buyer: "/dashboard/buyer" } as const;
+import { auth as t } from "@/lib/texts";
 
 export const Route = createFileRoute("/login")({
-  head: () => pageHead("Login", "Sign in to DZ Circular."),
+  // The key is omitted rather than set to undefined, so a <Link to="/login">
+  // elsewhere does not have to pass a `search` prop.
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+    const redirect = search["redirect"];
+    return typeof redirect === "string" && redirect ? { redirect } : {};
+  },
+  head: () => pageHead(t.login.title, t.login.text),
   component: Login,
 });
 
 function Login() {
   const navigate = useNavigate();
-  const [role, setRole] = useState<"supplier" | "company" | "buyer">("supplier");
+  const { redirect } = Route.useSearch();
+  const { login } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const signIn = useMutation({
+    mutationFn: () => login(email.trim(), password),
+    onSuccess: (role) => {
+      toast.success(t.login.success);
+      void navigate({ to: redirect ?? roleHome[role] });
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
   return (
-    <AuthShell title="Welcome back" text="Sign in to your DZ Circular account.">
-      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); toast.success("Signed in (demo)"); void navigate({ to: dashFor[role] }); }}>
-        <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" required placeholder="you@ferme.dz" className="h-11 rounded-full px-5" /></div>
-        <div className="space-y-2"><Label htmlFor="pw">Password</Label><Input id="pw" type="password" required className="h-11 rounded-full px-5" /></div>
+    <AuthShell title={t.login.title} text={t.login.text}>
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          signIn.mutate();
+        }}
+      >
         <div className="space-y-2">
-          <Label>Open dashboard as (demo)</Label>
-          <div className="grid grid-cols-3 gap-2">
-            {(["supplier", "company", "buyer"] as const).map((r) => (
-              <button type="button" key={r} onClick={() => setRole(r)} className={`rounded-full border px-3 py-2 text-sm capitalize ${role === r ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{r}</button>
-            ))}
-          </div>
+          <Label htmlFor="email">{t.login.email}</Label>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="vous@ferme.dz"
+            className="h-12 rounded-full px-5"
+          />
         </div>
-        <Button type="submit" className="h-11 w-full rounded-full">Sign in</Button>
-        <p className="text-center text-sm text-muted-foreground">New here? <Link to="/register" className="font-semibold text-primary">Create an account</Link></p>
+        <div className="space-y-2">
+          <Label htmlFor="password">{t.login.password}</Label>
+          <Input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            className="h-12 rounded-full px-5"
+          />
+        </div>
+        <Button type="submit" className="h-12 w-full rounded-full" disabled={signIn.isPending}>
+          {signIn.isPending ? t.login.pending : t.login.submit}
+        </Button>
+        <p className="text-center text-sm text-muted-foreground">
+          {t.login.noAccount}{" "}
+          <Link to="/register" className="font-semibold text-primary">
+            {t.login.createAccount}
+          </Link>
+        </p>
       </form>
     </AuthShell>
   );

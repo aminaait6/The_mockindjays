@@ -122,7 +122,11 @@
   --sidebar-accent-foreground: var(--bistre);
   --sidebar-border: oklch(0.9 0.03 100);
   --sidebar-ring: var(--apple);
-  --hero-overlay: linear-gradient(180deg, oklch(0.25 0.07 125 / 0.35) 0%, oklch(0.22 0.07 125 / 0.75) 100%);
+  --hero-overlay: linear-gradient(
+    180deg,
+    oklch(0.25 0.07 125 / 0.35) 0%,
+    oklch(0.22 0.07 125 / 0.75) 100%
+  );
   --gradient-flax: linear-gradient(135deg, var(--cream), oklch(0.94 0.07 102));
   --shadow-soft: 0 20px 50px -20px oklch(0.3 0.08 120 / 0.25);
   --shadow-float: 0 30px 60px -25px oklch(0.24 0.05 55 / 0.35);
@@ -139,9 +143,20 @@
   }
 }
 
-@utility bg-hero-overlay { background-image: var(--hero-overlay); }
-@utility bg-flax-gradient { background-image: var(--gradient-flax); }
+@utility bg-hero-overlay {
+  background-image: var(--hero-overlay);
+}
+@utility bg-flax-gradient {
+  background-image: var(--gradient-flax);
+}
 @layer base {
-  body { font-family: var(--font-sans); }
-  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
+  body {
+    font-family: var(--font-sans);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
 }

@@ -1,42 +1,72 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Factory, Sprout, Wheat, ArrowRight, Bot } from "lucide-react";
+import { ArrowRight, Bot } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
+import { PageHeader, RoleCard, SectionTitle } from "@/components/site/Cards";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import { PageHeader } from "@/components/site/Cards";
-import { images } from "@/lib/mock-data";
+import { Factory, Sprout, Wheat } from "lucide-react";
 import { pageHead } from "@/lib/seo";
+import { howItWorks, site } from "@/lib/texts";
 
 export const Route = createFileRoute("/how-it-works")({
-  head: () => pageHead("How It Works", "How DZ Circular connects waste suppliers, transformation companies and fertilizer buyers."),
+  head: () => pageHead(howItWorks.title, howItWorks.text),
   component: Page,
 });
 
-const rows = [
-  { icon: Wheat, who: "Agricultural waste supplier", title: "List your residues in minutes", text: "Snap a photo, let AI Waste Intelligence suggest a category, confirm the quantity and price, and receive offers from nearby companies.", img: images.palm, cta: { to: "/dashboard/supplier" as const, label: "Supplier dashboard" } },
-  { icon: Factory, who: "Transformation company", title: "Source feedstock close to you", text: "The Circular Matcher ranks suppliers by compatibility, quantity, distance and your processing capacity. Track batches and publish finished products.", img: images.manure, cta: { to: "/dashboard/company" as const, label: "Company dashboard" } },
-  { icon: Sprout, who: "Fertilizer buyer", title: "Buy local, verified fertilizers", text: "Compare products by crop, wilaya and declared composition, get illustrative guidance from the Fertilizer Advisor, and track your orders.", img: images.farmer, cta: { to: "/dashboard/buyer" as const, label: "Buyer dashboard" } },
-];
+const roleIcons = { supplier: Wheat, company: Factory, buyer: Sprout } as const;
 
 function Page() {
   return (
     <SiteLayout>
-      <PageHeader eyebrow="How it works" title="From residue to fertile soil" text="A circular marketplace designed for Algerian agriculture: oases, olive regions, steppes and the Mitidja plain." />
-      <section className="mx-auto max-w-6xl space-y-16 px-6 py-20">
-        {rows.map((r, i) => (
-          <div key={r.title} className={`grid items-center gap-10 md:grid-cols-2 ${i % 2 ? "md:[&>*:first-child]:order-2" : ""}`}>
-            <img src={r.img} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-[2rem] object-cover shadow-soft" />
-            <div>
-              <span className="flex items-center gap-2 text-sm font-semibold text-golden"><r.icon className="size-4" />{r.who}</span>
-              <h2 className="mt-3 text-3xl font-semibold text-primary md:text-4xl">{r.title}</h2>
-              <p className="mt-4 text-muted-foreground">{r.text}</p>
-              <Button asChild className="mt-6 rounded-full"><Link to={r.cta.to}>{r.cta.label} <ArrowRight /></Link></Button>
-            </div>
-          </div>
-        ))}
-        <div className="rounded-[2rem] bg-accent/50 p-8 text-center">
+      <PageHeader eyebrow={howItWorks.eyebrow} title={howItWorks.title} text={howItWorks.text} />
+
+      <section className="mx-auto max-w-4xl px-6 py-20">
+        <ol className="relative space-y-8 border-l border-border pl-8">
+          {howItWorks.journey.map((step, index) => (
+            <li key={step.title} className="relative">
+              <span className="absolute -left-[2.3rem] grid size-8 place-items-center rounded-full bg-primary font-display text-sm font-semibold text-primary-foreground">
+                {index + 1}
+              </span>
+              <h2 className="font-display text-xl font-semibold text-foreground">{step.title}</h2>
+              <p className="mt-2 text-muted-foreground">{step.text}</p>
+            </li>
+          ))}
+        </ol>
+
+        <div className="mt-16 rounded-[2rem] bg-accent/50 p-8 text-center">
           <Bot className="mx-auto size-8 text-primary" />
-          <h3 className="mt-3 text-2xl font-semibold text-primary">AI that assists, people who decide</h3>
-          <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground">Our AI tools suggest categories, matches and products. They never replace lab analysis — composition, moisture and safety always come from verified test reports.</p>
+          <h3 className="mt-3 font-display text-2xl font-semibold text-primary">
+            {howItWorks.aiTitle}
+          </h3>
+          <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground">
+            {howItWorks.aiText}
+          </p>
+        </div>
+      </section>
+
+      <section className="bg-flax-gradient px-6 py-24">
+        <SectionTitle
+          eyebrow={site.roles.eyebrow}
+          title={site.roles.title}
+          text={site.roles.text}
+        />
+        <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-3">
+          {site.roles.items.map((item) => (
+            <RoleCard
+              key={item.role}
+              role={item.role}
+              title={item.title}
+              text={item.text}
+              icon={roleIcons[item.role as keyof typeof roleIcons] ?? Sprout}
+            />
+          ))}
+        </div>
+        <div className="mt-12 text-center">
+          <Button asChild variant="outline" className="rounded-full px-6">
+            <Link to="/about">
+              {site.nav.about} <ArrowRight className="size-4" />
+            </Link>
+          </Button>
         </div>
       </section>
     </SiteLayout>

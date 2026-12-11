@@ -9,11 +9,25 @@ from tests.conftest import SUPPLIER
 ENDPOINTS = ("/api/v1/categories", "/api/v1/crops", "/api/v1/wilayas")
 
 
-def test_reference_endpoints_require_a_token(client: TestClient) -> None:
+def test_reference_endpoints_are_public(client: TestClient) -> None:
+    """The registration form needs them before any token exists.
+
+    The specification's 10.2 table marks these three "logged in", but a company
+    must declare its accepted categories at registration (no other route sets a
+    company profile) and a supplier must pick a wilaya. The only alternative was
+    to copy both lists into the frontend, against the single-source rule of
+    docs/data-sources.md. See the docstring of app/routers/ref.py.
+    """
     for url in ENDPOINTS:
         response = client.get(url)
-        assert response.status_code == 401, url
-        assert response.json()["code"] == "TOKEN_INVALID"
+        assert response.status_code == 200, url
+        assert isinstance(response.json(), list)
+
+
+def test_reference_endpoints_still_answer_with_a_token(client: TestClient, auth_headers) -> None:
+    headers = auth_headers(SUPPLIER)
+    for url in ENDPOINTS:
+        assert client.get(url, headers=headers).status_code == 200, url
 
 
 def test_old_ref_prefix_is_gone(client: TestClient, auth_headers) -> None:

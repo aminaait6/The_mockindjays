@@ -1,83 +1,146 @@
-import { Link } from "@tanstack/react-router";
-import { BadgeCheck, Clock, MapPin, Scale } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { formatDZD, type Fertilizer, type WasteListing } from "@/lib/mock-data";
-import { toast } from "sonner";
-import { useCart } from "@/lib/cart";
+/**
+ * The public site's building blocks.
+ *
+ * Section headings, the page header, the three loop steps and the three role
+ * cards. Nothing here fetches anything: the public pages carry no listing, no
+ * catalogue and no AI tool.
+ */
 
-export function SectionTitle({ eyebrow, title, text }: { eyebrow: string; title: string; text?: string }) {
+import { Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
+import type { ComponentType, ReactNode } from "react";
+
+import { Button } from "@/components/ui/button";
+import type { UserRole } from "@/lib/api-types";
+import { site } from "@/lib/texts";
+
+export function SectionTitle({
+  eyebrow,
+  title,
+  text,
+}: {
+  eyebrow: string;
+  title: string;
+  text?: string | undefined;
+}) {
   return (
     <div className="mx-auto mb-12 max-w-2xl text-center">
-      <span className="inline-block rounded-full bg-accent/70 px-4 py-1 text-xs font-semibold uppercase tracking-widest text-golden">{eyebrow}</span>
-      <h2 className="mt-4 text-3xl font-semibold text-primary md:text-5xl">{title}</h2>
+      <span className="inline-block rounded-full bg-accent/70 px-4 py-1 text-xs font-semibold uppercase tracking-widest text-golden">
+        {eyebrow}
+      </span>
+      <h2 className="mt-4 font-display text-3xl font-semibold text-primary md:text-5xl">{title}</h2>
       {text && <p className="mt-4 text-muted-foreground">{text}</p>}
     </div>
   );
 }
 
-export function DemoNote({ children = "Demo data — illustrative only" }: { children?: string }) {
-  return <span className="inline-flex items-center rounded-full border border-golden/40 bg-accent/40 px-3 py-1 text-xs font-medium text-golden">{children}</span>;
-}
-
-export function WasteCard({ w }: { w: WasteListing }) {
-  return (
-    <article className="group overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-transform hover:-translate-y-1">
-      <div className="relative aspect-[4/3] overflow-hidden">
-        <img src={w.image} alt={w.title} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
-        <span className="absolute left-3 top-3 rounded-full bg-card/90 px-3 py-1 text-xs font-semibold text-golden">{w.category}</span>
-        {w.status !== "Available" && <span className="absolute right-3 top-3 rounded-full bg-bistre/80 px-3 py-1 text-xs text-primary-foreground">{w.status}</span>}
-      </div>
-      <div className="space-y-3 p-5">
-        <h3 className="font-display text-lg font-semibold text-foreground">{w.title}</h3>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          <span className="flex items-center gap-1"><MapPin className="size-4 text-secondary" />{w.wilaya}</span>
-          <span className="flex items-center gap-1"><Scale className="size-4 text-secondary" />{w.quantityTons} t</span>
-          <span className="flex items-center gap-1"><Clock className="size-4 text-secondary" />{w.available}</span>
-        </div>
-        <div className="flex items-center justify-between pt-1">
-          <p className="font-semibold text-primary">{formatDZD(w.pricePerTon)}<span className="text-xs font-normal text-muted-foreground"> / ton</span></p>
-          <Button size="sm" className="rounded-full" onClick={() => toast.success(`Purchase offer sent to ${w.supplier}`)}>Make offer</Button>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-export function FertilizerCard({ f }: { f: Fertilizer }) {
-  const { add } = useCart();
-  return (
-    <article className="group flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-transform hover:-translate-y-1">
-      <div className="relative aspect-[4/3] overflow-hidden bg-cream">
-        <img src={f.image} alt={f.name} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
-        <span className={`absolute left-3 top-3 flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${f.verified ? "bg-secondary text-secondary-foreground" : "bg-card/90 text-golden"}`}>
-          {f.verified ? <><BadgeCheck className="size-3.5" /> Quality verified</> : "Verification pending"}
-        </span>
-      </div>
-      <div className="flex flex-1 flex-col gap-2 p-5">
-        <p className="text-xs font-semibold uppercase tracking-wider text-golden">{f.type}</p>
-        <h3 className="font-display text-lg font-semibold">{f.name}</h3>
-        <p className="text-sm text-muted-foreground">{f.composition}</p>
-        <p className="text-xs text-muted-foreground">{f.producer} · {f.wilaya}</p>
-        <div className="mt-auto flex items-center justify-between pt-3">
-          <p className="font-semibold text-primary">{formatDZD(f.price)}<span className="text-xs font-normal text-muted-foreground"> / {f.unit}</span></p>
-          <div className="flex gap-1.5">
-            <Button size="sm" variant="outline" className="rounded-full" asChild><Link to="/product/$id" params={{ id: f.id }}>View Details</Link></Button>
-            <Button size="sm" className="rounded-full" onClick={() => { add(f.id); toast.success(`${f.name} added to cart`); }}>Add</Button>
-          </div>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-export function PageHeader({ eyebrow, title, text }: { eyebrow: string; title: string; text: string }) {
+export function PageHeader({
+  eyebrow,
+  title,
+  text,
+}: {
+  eyebrow: string;
+  title: string;
+  text: string;
+}) {
   return (
     <section className="bg-flax-gradient px-6 pb-14 pt-36">
       <div className="mx-auto max-w-6xl">
-        <span className="text-xs font-semibold uppercase tracking-widest text-golden">{eyebrow}</span>
-        <h1 className="mt-3 max-w-3xl text-4xl font-semibold text-primary md:text-6xl">{title}</h1>
+        <span className="text-xs font-semibold uppercase tracking-widest text-golden">
+          {eyebrow}
+        </span>
+        <h1 className="mt-3 max-w-3xl font-display text-4xl font-semibold text-primary md:text-6xl">
+          {title}
+        </h1>
         <p className="mt-4 max-w-2xl text-muted-foreground">{text}</p>
       </div>
     </section>
   );
+}
+
+/** One of the three steps of the loop: waste, transformation, fertilizer. */
+export function LoopStep({
+  index,
+  title,
+  text,
+  image,
+  icon: Icon,
+}: {
+  index: number;
+  title: string;
+  text: string;
+  image: string;
+  icon: ComponentType<{ className?: string }>;
+}) {
+  return (
+    <article className="overflow-hidden rounded-3xl bg-card shadow-soft">
+      <div className="relative aspect-[5/4]">
+        <img src={image} alt="" loading="lazy" className="size-full object-cover" />
+        <span className="absolute left-4 top-4 grid size-10 place-items-center rounded-full bg-card font-display font-semibold text-primary">
+          0{index}
+        </span>
+      </div>
+      <div className="p-6">
+        <Icon className="size-6 text-secondary" />
+        <h3 className="mt-3 font-display text-xl font-semibold">{title}</h3>
+        <p className="mt-2 text-sm text-muted-foreground">{text}</p>
+      </div>
+    </article>
+  );
+}
+
+/**
+ * A role card. Its button opens /register with the role already chosen, so the
+ * visitor never has to pick twice.
+ */
+export function RoleCard({
+  role,
+  title,
+  text,
+  icon: Icon,
+}: {
+  role: UserRole;
+  title: string;
+  text: string;
+  icon: ComponentType<{ className?: string }>;
+}) {
+  return (
+    <article className="flex flex-col rounded-3xl border border-border bg-card p-6 shadow-soft transition-transform hover:-translate-y-1">
+      <span className="grid size-12 place-items-center rounded-full bg-primary text-primary-foreground">
+        <Icon className="size-6" />
+      </span>
+      <h3 className="mt-4 font-display text-xl font-semibold">{title}</h3>
+      <p className="mt-2 flex-1 text-sm text-muted-foreground">{text}</p>
+      <Button asChild className="mt-6 w-fit rounded-full">
+        <Link to="/register" search={{ role }}>
+          {site.roles.cta} <ArrowRight className="size-4" />
+        </Link>
+      </Button>
+    </article>
+  );
+}
+
+/** A short benefit or trust statement. */
+export function InfoCard({
+  title,
+  text,
+  icon: Icon,
+  className = "",
+}: {
+  title: string;
+  text: string;
+  icon: ComponentType<{ className?: string }>;
+  className?: string | undefined;
+}) {
+  return (
+    <article className={`rounded-3xl border border-border bg-card p-6 shadow-soft ${className}`}>
+      <Icon className="size-6 text-secondary" />
+      <h3 className="mt-3 font-display text-lg font-semibold">{title}</h3>
+      <p className="mt-2 text-sm text-muted-foreground">{text}</p>
+    </article>
+  );
+}
+
+export function Prose({ children }: { children: ReactNode }) {
+  return <div className="space-y-4 text-muted-foreground">{children}</div>;
 }
