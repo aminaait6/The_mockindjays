@@ -42,6 +42,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.enums import BatchStatus, OrderStatus, ProductClass
 from app.db.base import Base
+from app.models.core import User  # noqa: F401  (resolves the User relationships below)
 
 __all__ = [
     "BatchInput",
@@ -218,6 +219,9 @@ class FertilizerProduct(Base):
     )
 
     batch: Mapped[ProductionBatch] = relationship(lazy="joined")
+    #: The producing company's account; `company_user.company.name` is the
+    #: business name shown on the passport, `company_user.wilaya` its wilaya.
+    company_user: Mapped["User"] = relationship(lazy="joined")
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<FertilizerProduct {self.name} ({self.product_class})>"
@@ -260,6 +264,7 @@ class FertilizerOrder(Base):
     cancelled_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     product: Mapped[FertilizerProduct] = relationship(lazy="joined")
+    buyer: Mapped["User"] = relationship(lazy="joined")
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<FertilizerOrder {self.id} {self.status} {self.total_dzd} DZD>"

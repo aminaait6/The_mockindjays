@@ -26,9 +26,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai import planner
+from app.core.enums import UserRole
 from app.db.base import Base
-from app.models.core import WasteCategory
+from app.models.core import Crop, User, WasteCategory
 from app.models.market import EmissionFactor, ProcessTarget, ProductionBatch
+from app.services import storage
 from tests.conftest import BUYER, COMPANY
 
 #: A second company, to prove a batch is never visible to another one.
@@ -92,6 +94,14 @@ def market_ref(db_session: Session) -> dict[str, int]:
     db_session.add_all(
         [
             verified,
+            # A salt-sensitive crop, to exercise the salinity rule (IA-4).
+            Crop(
+                code="tomato",
+                name_fr="Tomate",
+                name_ar="الطماطم",
+                source="test fixture",
+                verified=True,
+            ),
             ProcessTarget(
                 process_type="composting",
                 cn_min=25.0,
@@ -468,3 +478,312 @@ def test_batch_code_generator_is_sequential_per_year(db_session: Session) -> Non
     db_session.commit()
     assert next_batch_code(db_session, year=2026) == "DZ-2026-010"
     assert next_batch_code(db_session, year=2027) == "DZ-2027-001"
+
+
+# --------------------------------------------------------------------------- #
+# services/storage.py — local fallback and the SRS 7 limits
+# --------------------------------------------------------------------------- #
+def test_storage_validates_pdf_type_and_size() -> None:
+    storage.check_pdf(b"%PDF-1.7 fake", "application/pdf")  # passes
+
+    with pytest.raises(ValueError, match="unsupported_type"):
+        storage.check_pdf(b"%PDF-1.7", "image/png")
+    with pytest.raises(ValueError, match="unsupported_type"):
+        # A declared type is not evidence: the magic bytes decide.
+        storage.check_pdf(b"not a pdf at all", "application/pdf")
+    with pytest.raises(ValueError, match="too_large"):
+        storage.check_pdf(b"%PDF-" + b"0" * storage.MAX_PDF_BYTES, "application/pdf")
+
+    assert storage.MAX_PDF_BYTES == 10 * 1024 * 1024
+    assert storage.MAX_IMAGE_BYTES == 5 * 1024 * 1024
+
+
+def test_storage_local_fallback_writes_the_file(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(storage, "LOCAL_ROOT", tmp_path / "uploads")
+    monkeypatch.setattr(storage, "using_supabase", lambda: False)
+
+    key = storage.upload(storage.BUCKET_LAB_REPORTS, "dz-2026-001/report.pdf", b"%PDF-1.7", "application/pdf")
+    assert key == "lab-reports/dz-2026-001/report.pdf"
+    assert (tmp_path / "uploads" / key).read_bytes() == b"%PDF-1.7"
+    assert storage.signed_url(storage.BUCKET_LAB_REPORTS, "dz-2026-001/report.pdf").startswith("/uploads/")
+
+    storage.delete(storage.BUCKET_LAB_REPORTS, "dz-2026-001/report.pdf")
+    assert not (tmp_path / "uploads" / key).exists()
+
+
+def test_storage_object_names_are_sanitised() -> None:
+    assert storage.safe_object_name("rapport labo (final).pdf") == "rapport-labo-final-.pdf"
+    assert storage.safe_object_name("../../etc/passwd") == "etc-passwd"
+    assert storage.safe_object_name("   ") == "file"
+
+
+# --------------------------------------------------------------------------- #
+# CA-7 — publish a product
+# --------------------------------------------------------------------------- #
+PDF_BYTES = b"%PDF-1.7\n1 0 obj\n<<>>\nendobj\ntrailer\n%%EOF\n"
+
+PRODUCT_FORM = {
+    "name": "Compost de Biskra lot 1",
+    "product_class": "compost",
+    "price_per_kg_dzd": "45",
+    "stock_kg": "8000",
+    "n_pct": "1.4",
+    "p_pct": "0.6",
+    "k_pct": "1.1",
+    "organic_matter_pct": "38",
+    "ph": "7.6",
+    "ec_ds_m": "3.1",
+    "lab_name": "Laboratoire exemple",
+}
+
+
+@pytest.fixture()
+def local_storage(tmp_path, monkeypatch):
+    """Keep uploads inside the test's tmp folder, never in backend/uploads/."""
+    monkeypatch.setattr(storage, "LOCAL_ROOT", tmp_path / "uploads")
+    monkeypatch.setattr(storage, "using_supabase", lambda: False)
+    return tmp_path / "uploads"
+
+
+def _completed_batch(client: TestClient, headers: dict[str, str], category_id: int) -> int:
+    batch_id = _create_batch(client, headers, category_id).json()["id"]
+    url = f"/api/v1/batches/{batch_id}/status"
+    client.patch(url, json={"status": "in_progress"}, headers=headers)
+    client.patch(url, json={"status": "completed"}, headers=headers)
+    return batch_id
+
+
+def _publish_product(
+    client: TestClient, headers: dict[str, str], batch_id: int, **overrides
+) -> object:
+    form = {**PRODUCT_FORM, "batch_id": str(batch_id), **{k: str(v) for k, v in overrides.items()}}
+    return client.post(
+        "/api/v1/products",
+        data=form,
+        files={"lab_report": ("analyse.pdf", PDF_BYTES, "application/pdf")},
+        headers=headers,
+    )
+
+
+def test_ca7_publish_product_sheet_with_lab_badge_and_passport(
+    client: TestClient,
+    company_headers: dict[str, str],
+    market_ref: dict[str, int],
+    local_storage,
+) -> None:
+    """CA-7: sheet with composition, laboratory badge and passport link."""
+    batch_id = _completed_batch(client, company_headers, market_ref["verified"])
+    response = _publish_product(client, company_headers, batch_id)
+    assert response.status_code == 201, response.text
+    body = response.json()
+
+    assert body["batch_code"].startswith("DZ-")
+    assert body["passport_slug"].startswith(body["batch_code"].lower())
+    assert body["passport_path"] == f"/api/v1/passport/{body['passport_slug']}"
+    assert body["composition"] == {
+        "n_pct": 1.4,
+        "p_pct": 0.6,
+        "k_pct": 1.1,
+        "organic_matter_pct": 38.0,
+        "ph": 7.6,
+        "ec_ds_m": 3.1,
+    }
+    # Business rule 5: unverified until an admin says otherwise.
+    assert body["lab_verified"] is False
+    assert body["lab"] == {"name": "Laboratoire exemple", "verified": False, "verified_at": None}
+    assert body["company_name"] == "Exemple Compost"
+    assert body["wilaya"] == "Biskra"
+
+    # The report really landed in storage.
+    stored = list((local_storage / "lab-reports").rglob("*.pdf"))
+    assert len(stored) == 1 and stored[0].read_bytes() == PDF_BYTES
+
+    sheet = client.get(f"/api/v1/products/{body['id']}", headers=company_headers)
+    assert sheet.status_code == 200
+    assert sheet.json()["name"] == "Compost de Biskra lot 1"
+
+
+def test_product_needs_a_completed_batch(
+    client: TestClient,
+    company_headers: dict[str, str],
+    market_ref: dict[str, int],
+    local_storage,
+) -> None:
+    """Business rule 5."""
+    batch_id = _create_batch(client, company_headers, market_ref["verified"]).json()["id"]
+    response = _publish_product(client, company_headers, batch_id)
+    assert response.status_code == 409
+    assert response.json()["code"] == "BATCH_NOT_COMPLETED"
+    assert "completed" in response.json()["detail"]
+
+
+def test_product_upload_rejects_non_pdf_and_oversized_files(
+    client: TestClient,
+    company_headers: dict[str, str],
+    market_ref: dict[str, int],
+    local_storage,
+) -> None:
+    batch_id = _completed_batch(client, company_headers, market_ref["verified"])
+    form = {**PRODUCT_FORM, "batch_id": str(batch_id)}
+
+    not_pdf = client.post(
+        "/api/v1/products",
+        data=form,
+        files={"lab_report": ("photo.png", b"\x89PNG\r\n\x1a\n", "image/png")},
+        headers=company_headers,
+    )
+    assert not_pdf.status_code == 415
+    assert not_pdf.json()["code"] == "UNSUPPORTED_MEDIA_TYPE"
+
+    too_big = client.post(
+        "/api/v1/products",
+        data=form,
+        files={
+            "lab_report": (
+                "gros.pdf",
+                b"%PDF-" + b"0" * storage.MAX_PDF_BYTES,
+                "application/pdf",
+            )
+        },
+        headers=company_headers,
+    )
+    assert too_big.status_code == 413
+    assert too_big.json()["code"] == "FILE_TOO_LARGE"
+
+
+def test_product_ownership_and_updates(
+    client: TestClient,
+    auth_headers,
+    company_headers: dict[str, str],
+    market_ref: dict[str, int],
+    local_storage,
+) -> None:
+    batch_id = _completed_batch(client, company_headers, market_ref["verified"])
+    product_id = _publish_product(client, company_headers, batch_id).json()["id"]
+    other = auth_headers(COMPANY_B)
+
+    assert client.patch(
+        f"/api/v1/products/{product_id}", json={"price_per_kg_dzd": 50}, headers=other
+    ).status_code == 403
+
+    updated = client.patch(
+        f"/api/v1/products/{product_id}",
+        json={"price_per_kg_dzd": 50, "stock_kg": 7000},
+        headers=company_headers,
+    )
+    assert updated.status_code == 200
+    assert (updated.json()["price_per_kg_dzd"], updated.json()["stock_kg"]) == (50.0, 7000.0)
+
+    # A company cannot publish from someone else's batch.
+    assert _publish_product(client, other, batch_id).status_code == 403
+
+
+def test_product_catalog_filters(
+    client: TestClient,
+    buyer_headers: dict[str, str],
+    company_headers: dict[str, str],
+    market_ref: dict[str, int],
+    local_storage,
+) -> None:
+    batch_id = _completed_batch(client, company_headers, market_ref["verified"])
+    _publish_product(client, company_headers, batch_id, name="Compost A", ec_ds_m=3.1)
+    second_batch = _completed_batch(client, company_headers, market_ref["verified"])
+    _publish_product(
+        client,
+        company_headers,
+        second_batch,
+        name="Amendement B",
+        product_class="amendment",
+        price_per_kg_dzd=90,
+        ec_ds_m=7.5,
+    )
+
+    catalog = client.get("/api/v1/products", headers=buyer_headers).json()
+    assert catalog["total"] == 2
+    assert set(catalog) == {"items", "total", "page", "page_size"}
+
+    by_class = client.get("/api/v1/products?class=amendment", headers=buyer_headers).json()
+    assert [p["name"] for p in by_class["items"]] == ["Amendement B"]
+
+    by_price = client.get("/api/v1/products?max_price=50", headers=buyer_headers).json()
+    assert [p["name"] for p in by_price["items"]] == ["Compost A"]
+
+    by_wilaya = client.get("/api/v1/products?wilaya=Biskra", headers=buyer_headers).json()
+    assert by_wilaya["total"] == 2
+    elsewhere = client.get("/api/v1/products?wilaya=Tizi Ouzou", headers=buyer_headers)
+    assert elsewhere.json()["total"] == 0
+    unknown_wilaya = client.get("/api/v1/products?wilaya=Atlantide", headers=buyer_headers)
+    assert unknown_wilaya.status_code == 422
+
+    # A product too saline for a sensitive crop is left out (IA-4).
+    for_tomato = client.get("/api/v1/products?crop=tomato", headers=buyer_headers).json()
+    assert for_tomato["total"] == 0
+    for_date_palm = client.get("/api/v1/products?crop=date_palm", headers=buyer_headers).json()
+    assert for_date_palm["total"] == 2
+    unknown_crop = client.get("/api/v1/products?crop=banana", headers=buyer_headers)
+    assert unknown_crop.status_code == 422
+    assert unknown_crop.json()["code"] == "UNKNOWN_CROP"
+
+
+def test_admin_verifies_the_lab_report(
+    client: TestClient,
+    db_session: Session,
+    company_headers: dict[str, str],
+    buyer_headers: dict[str, str],
+    market_ref: dict[str, int],
+    local_storage,
+) -> None:
+    """RF-M2 / business rule 5."""
+    batch_id = _completed_batch(client, company_headers, market_ref["verified"])
+    product_id = _publish_product(client, company_headers, batch_id).json()["id"]
+
+    # A buyer may not verify anything.
+    refused = client.patch(
+        f"/api/v1/admin/products/{product_id}/verify-lab",
+        json={"verified": True},
+        headers=buyer_headers,
+    )
+    assert refused.status_code == 403
+
+    admin_headers = _make_admin(client, db_session)
+    verified = client.patch(
+        f"/api/v1/admin/products/{product_id}/verify-lab",
+        json={"verified": True},
+        headers=admin_headers,
+    )
+    assert verified.status_code == 200, verified.text
+    assert verified.json()["lab_verified"] is True
+    assert verified.json()["lab"]["verified_at"] is not None
+
+    taken_back = client.patch(
+        f"/api/v1/admin/products/{product_id}/verify-lab",
+        json={"verified": False},
+        headers=admin_headers,
+    )
+    assert taken_back.json()["lab_verified"] is False
+
+    missing = client.patch(
+        "/api/v1/admin/products/4242/verify-lab", json={"verified": True}, headers=admin_headers
+    )
+    assert missing.status_code == 404
+
+
+def _make_admin(client: TestClient, db_session: Session) -> dict[str, str]:
+    """Register a buyer, then promote it: admin is never self-service (RF-T1)."""
+    account = {
+        "email": "admin@ghalla.dz",
+        "password": "motdepasse123",
+        "role": "buyer",
+        "full_name": "Admin GHALLA",
+    }
+    client.post("/api/v1/auth/register", json=account)
+    user = db_session.execute(
+        select(User).where(User.email == account["email"])
+    ).scalar_one()
+    user.role = UserRole.admin
+    db_session.commit()
+    token = client.post(
+        "/api/v1/auth/login",
+        json={"email": account["email"], "password": account["password"]},
+    ).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
