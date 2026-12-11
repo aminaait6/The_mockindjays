@@ -26,10 +26,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai import advisor, planner
+from app.ai import impact as impact_engine
 from app.core.enums import UserRole
 from app.db.base import Base
 from app.models.core import Crop, User, WasteCategory
-from app.models.market import EmissionFactor, ProcessTarget, ProductionBatch
+from app.models.market import EmissionFactor, ImpactRecord, ProcessTarget, ProductionBatch
 from app.services import storage
 from tests.conftest import BUYER, COMPANY
 
@@ -1418,3 +1419,287 @@ def test_passport_destination_appears_once_an_order_is_confirmed(
     passport = client.get(f"/api/v1/passport/{product_on_sale['passport_slug']}").json()
     assert passport["destination"]["wilaya"] == "Tizi Ouzou"
     assert passport["destination"]["date"] == dt.date.today().isoformat()
+
+
+# --------------------------------------------------------------------------- #
+# IA-7 impact, as pure functions (SRS 14)
+# --------------------------------------------------------------------------- #
+ROAD_FACTOR = impact_engine.Factor(
+    code="road_transport", value=0.4, unit="kg CO2e per t.km", source=None, verified=False
+)
+
+
+def test_waste_diverted_counts_only_burned_and_dumped() -> None:
+    assert impact_engine.waste_diverted_kg(4000, "burned") == 4000.0
+    assert impact_engine.waste_diverted_kg(4000, "dumped") == 4000.0
+    for ignored in ("spread", "other", "unknown", None, "nonsense"):
+        assert impact_engine.waste_diverted_kg(4000, ignored) == 0.0
+
+
+def test_transport_emissions_formula() -> None:
+    # 38.2 km x 4 t x 0.4 = 61.1 kg CO2e
+    assert impact_engine.transport_co2e_kg(38.2, 4000, ROAD_FACTOR) == 61.12
+
+
+def test_ca12_impact_report_without_verified_composition() -> None:
+    """CA-12: quantities, transport and assumption notes; substitution null."""
+    facts = impact_engine.TransactionFacts(
+        offer_id=31,
+        quantity_kg=4000,
+        disposal_method="burned",
+        distance_km=38.2,
+        batch_code="DZ-2026-001",
+        product_mass_kg=3000,
+        composition_verified=False,
+        n_pct=1.4,
+    )
+    result = impact_engine.compute_impact(facts, ROAD_FACTOR)
+
+    assert result.waste_valorised_kg == 4000.0
+    assert result.waste_diverted_kg == 4000.0
+    assert result.disposal_method_declared == "burned"
+    assert result.transport_co2e_kg == 61.12
+    assert result.factor_source == "to be provided"
+    assert result.substitution is None
+    assert impact_engine.NOTE_NO_SUBSTITUTION in result.notes
+    assert impact_engine.NOTE_INDICATIVE in result.notes
+    assert impact_engine.NOTE_DISPOSAL_DECLARATIVE in result.notes
+    assert any("distance x mass" in a for a in result.assumptions)
+    assert result.factors_version == impact_engine.FACTORS_VERSION
+
+
+def test_impact_substitution_only_with_a_verified_composition() -> None:
+    facts = impact_engine.TransactionFacts(
+        offer_id=32,
+        quantity_kg=4000,
+        disposal_method="dumped",
+        distance_km=10,
+        product_mass_kg=2000,
+        composition_verified=True,
+        n_pct=1.4,
+        p_pct=0.6,
+        k_pct=None,
+    )
+    result = impact_engine.compute_impact(facts, ROAD_FACTOR)
+    assert result.substitution == {
+        "n_kg": 28.0,
+        "p_kg": 12.0,
+        "k_kg": None,
+        "basis": (
+            "Nutrient content of 2000 kg of product attributed to this lot, from the verified "
+            "laboratory analysis. Not an application dose."
+        ),
+    }
+    assert impact_engine.NOTE_NO_SUBSTITUTION not in result.notes
+    assert any("no transformation yield factor" in a for a in result.assumptions)
+
+    # Verified, but nothing published yet -> still no claim.
+    no_mass = impact_engine.compute_impact(
+        impact_engine.TransactionFacts(
+            offer_id=33, quantity_kg=100, composition_verified=True, product_mass_kg=None
+        ),
+        ROAD_FACTOR,
+    )
+    assert no_mass.substitution is None
+    assert impact_engine.NOTE_NO_PRODUCT_MASS in no_mass.notes
+
+
+def test_impact_without_a_factor_or_distance_leaves_transport_empty() -> None:
+    facts = impact_engine.TransactionFacts(offer_id=34, quantity_kg=1000, distance_km=20)
+    no_factor = impact_engine.compute_impact(facts, None)
+    assert no_factor.transport_co2e_kg is None
+    assert impact_engine.NOTE_NO_FACTOR in no_factor.notes
+
+    no_distance = impact_engine.compute_impact(
+        impact_engine.TransactionFacts(offer_id=35, quantity_kg=1000), ROAD_FACTOR
+    )
+    assert no_distance.transport_co2e_kg is None
+    assert impact_engine.NOTE_NO_DISTANCE in no_distance.notes
+
+
+def test_verified_factor_drops_the_indicative_note_once() -> None:
+    sourced = impact_engine.Factor(
+        code="road_transport",
+        value=0.35,
+        unit="kg CO2e per t.km",
+        source="Official factor, 2026, p. 12",
+        verified=True,
+    )
+    result = impact_engine.compute_impact(
+        impact_engine.TransactionFacts(offer_id=36, quantity_kg=1000, distance_km=10), sourced
+    )
+    assert result.factor_source == "Official factor, 2026, p. 12"
+    # Still appended once at the end: these remain estimates.
+    assert result.notes.count(impact_engine.NOTE_INDICATIVE) == 1
+
+
+# --------------------------------------------------------------------------- #
+# 10.8 — the impact endpoints
+# --------------------------------------------------------------------------- #
+def _store_impact(
+    db: Session,
+    offer_id: int,
+    *,
+    supplier_user_id=None,
+    company_user_id=None,
+    wilaya_id: int | None = 7,
+    category_code: str = "date_palm_residue",
+    quantity_kg: float = 4000,
+    disposal_method: str = "burned",
+    distance_km: float = 38.2,
+) -> ImpactRecord:
+    """Store one impact record through the production code path."""
+    from app.routers.impact import build_impact_record
+
+    return build_impact_record(
+        db,
+        impact_engine.TransactionFacts(
+            offer_id=offer_id,
+            quantity_kg=quantity_kg,
+            disposal_method=disposal_method,
+            distance_km=distance_km,
+        ),
+        supplier_user_id=supplier_user_id,
+        company_user_id=company_user_id,
+        wilaya_id=wilaya_id,
+        category_code=category_code,
+    )
+
+
+def test_impact_offer_report_is_409_until_a_transaction_is_recorded(
+    client: TestClient, company_headers: dict[str, str]
+) -> None:
+    """Business rule 11, and the dependency on the supply stream."""
+    response = client.get("/api/v1/impact/offers/31", headers=company_headers)
+    assert response.status_code == 409
+    assert response.json()["code"] == "TRANSACTION_NOT_COMPLETED"
+    if supply_tables_exist():
+        pytest.skip(
+            "supply tables now exist: extend this test with a collected offer, call "
+            "build_impact_record() from the collection endpoint and assert a 200 here"
+        )
+    assert "supply stream" in response.json()["detail"]
+
+
+@pytest.mark.skipif(
+    not supply_tables_exist(),
+    reason=f"CA-12 end to end {SUPPLY_TABLES_MISSING}; the calculation is covered by the "
+    "pure-function tests above and the stored report by test_impact_report_is_served_to_its_actors",
+)
+def test_ca12_impact_report_end_to_end() -> None:  # pragma: no cover - waiting on the supply stream
+    """CA-12: complete a transaction, then open its impact report.
+
+    TODO(supply): accept an offer, mark the collection collected, use the
+    listing in a batch, then assert GET /impact/offers/{id} returns the
+    quantities, the transport line and the assumption notes.
+    """
+    raise AssertionError("to be written once waste_listings and purchase_offers exist")
+
+
+def test_impact_report_is_served_to_its_actors(
+    client: TestClient,
+    db_session: Session,
+    auth_headers,
+    company_headers: dict[str, str],
+    market_ref: dict[str, int],
+) -> None:
+    """A stored record is readable by its company, not by a stranger."""
+    company = db_session.execute(select(User).where(User.email == COMPANY["email"])).scalar_one()
+    _store_impact(db_session, 31, company_user_id=company.id)
+
+    report = client.get("/api/v1/impact/offers/31", headers=company_headers)
+    assert report.status_code == 200, report.text
+    body = report.json()
+    assert body["offer_id"] == 31
+    assert body["waste_valorised_kg"] == 4000.0
+    assert body["waste_diverted_kg"] == 4000.0
+    assert body["disposal_method_declared"] == "burned"
+    assert body["transport"] == {
+        "distance_km": 38.2,
+        "co2e_kg": 61.12,
+        "factor_source": "to be provided",
+    }
+    assert body["fertilizer_substitution"] is None
+    assert any("composition not verified" in note for note in body["notes"])
+    assert any("does not verify it" in note for note in body["notes"])
+
+    stranger = client.get("/api/v1/impact/offers/31", headers=auth_headers(COMPANY_B))
+    assert stranger.status_code == 403
+    assert client.get("/api/v1/impact/offers/31").status_code == 401
+
+
+def test_impact_me_sums_the_actor_own_records(
+    client: TestClient,
+    db_session: Session,
+    auth_headers,
+    company_headers: dict[str, str],
+    market_ref: dict[str, int],
+) -> None:
+    company = db_session.execute(select(User).where(User.email == COMPANY["email"])).scalar_one()
+    empty = client.get("/api/v1/impact/me", headers=company_headers).json()
+    assert empty["transactions"] == 0
+    assert empty["waste_valorised_kg"] == 0.0
+    assert any("No completed transaction" in note for note in empty["notes"])
+
+    _store_impact(db_session, 41, company_user_id=company.id, quantity_kg=1000)
+    _store_impact(
+        db_session, 42, company_user_id=company.id, quantity_kg=500, disposal_method="spread"
+    )
+    _store_impact(db_session, 43, company_user_id=None, quantity_kg=9999)
+
+    summary = client.get("/api/v1/impact/me", headers=company_headers).json()
+    assert summary["transactions"] == 2
+    assert summary["waste_valorised_kg"] == 1500.0
+    # Only the burned lot counts as diverted (SRS 14).
+    assert summary["waste_diverted_kg"] == 1000.0
+    assert summary["transport_co2e_kg"] > 0
+
+    # A buyer has no impact page.
+    assert client.get("/api/v1/impact/me", headers=auth_headers(BUYER)).status_code == 403
+
+
+def test_national_dashboard_hides_wilayas_under_three_contributors(
+    client: TestClient, db_session: Session, market_ref: dict[str, int]
+) -> None:
+    """Business rule 12, on a public endpoint."""
+    suppliers = [uuid.uuid4() for _ in range(3)]
+    for index, supplier in enumerate(suppliers):
+        _store_impact(
+            db_session, 50 + index, supplier_user_id=supplier, wilaya_id=7, quantity_kg=1000
+        )
+    # Tizi Ouzou has a single contributor: it must not appear.
+    _store_impact(
+        db_session,
+        60,
+        supplier_user_id=uuid.uuid4(),
+        wilaya_id=15,
+        category_code="olive_pomace",
+        quantity_kg=5000,
+    )
+
+    response = client.get("/api/v1/impact/national")  # public, no token
+    assert response.status_code == 200, response.text
+    body = response.json()
+
+    assert [row["wilaya"] for row in body["items"]] == ["Biskra"]
+    assert body["items"][0]["contributors"] == 3
+    assert body["items"][0]["waste_valorised_kg"] == 3000.0
+    assert body["hidden_wilayas"] == 1
+    assert any("fewer than 3 contributors" in note for note in body["notes"])
+    assert "Tizi Ouzou" not in response.text
+
+
+def test_national_dashboard_date_filters(
+    client: TestClient, db_session: Session, market_ref: dict[str, int]
+) -> None:
+    for index in range(3):
+        _store_impact(db_session, 70 + index, supplier_user_id=uuid.uuid4(), wilaya_id=7)
+
+    today = dt.date.today()
+    inside = client.get(f"/api/v1/impact/national?from={today.isoformat()}").json()
+    assert inside["items"] and inside["items"][0]["wilaya"] == "Biskra"
+
+    tomorrow = today + dt.timedelta(days=1)
+    outside = client.get(f"/api/v1/impact/national?from={tomorrow.isoformat()}").json()
+    assert outside["items"] == []
+    assert any("No completed transaction" in note for note in outside["notes"])
