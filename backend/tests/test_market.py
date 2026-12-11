@@ -787,3 +787,77 @@ def _make_admin(client: TestClient, db_session: Session) -> dict[str, str]:
         json={"email": account["email"], "password": account["password"]},
     ).json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
+
+
+# --------------------------------------------------------------------------- #
+# CA-10 / CA-13 — the batch passport, without an account
+# --------------------------------------------------------------------------- #
+def test_ca10_ca13_passport_is_public_and_shows_the_five_stages(
+    client: TestClient,
+    company_headers: dict[str, str],
+    market_ref: dict[str, int],
+    local_storage,
+) -> None:
+    """CA-10 and CA-13: DZ-YYYY-NNN, the five stages, lab status, no account."""
+    batch_id = _completed_batch(client, company_headers, market_ref["verified"])
+    client.post(
+        f"/api/v1/batches/{batch_id}/records",
+        json={"step": "Mixing and piling"},
+        headers=company_headers,
+    )
+    published = _publish_product(client, company_headers, batch_id).json()
+
+    # No Authorization header at all.
+    response = client.get(f"/api/v1/passport/{published['passport_slug']}")
+    assert response.status_code == 200, response.text
+    body = response.json()
+
+    assert body["batch_code"] == published["batch_code"]
+    assert body["batch_code"].startswith(f"DZ-{dt.date.today().year}-")
+    # The five stages of SRS section 12, in order.
+    assert list(body)[:7] == [
+        "batch_code",
+        "product",
+        "class",
+        "origin",
+        "collection",
+        "transformation",
+        "quality",
+    ]
+    assert body["class"] == "compost"
+    assert body["origin"][0]["category"] == "olive_pomace"
+    assert body["origin"][0]["month"] == dt.date.today().strftime("%Y-%m")
+    assert body["collection"][0]["quantity_kg"] == 500.0
+    assert body["transformation"]["company"] == "Exemple Compost"
+    assert body["transformation"]["process"] == "composting"
+    assert [s["step"] for s in body["transformation"]["steps"]] == ["Mixing and piling"]
+    assert body["quality"]["lab"] == {
+        "name": "Laboratoire exemple",
+        "verified": False,
+        "verified_at": None,
+    }
+    assert body["quality"]["composition"]["organic_matter_pct"] == 38.0
+    # Nothing is sold yet.
+    assert body["destination"] is None
+
+
+def test_passport_carries_no_personal_data(
+    client: TestClient,
+    company_headers: dict[str, str],
+    market_ref: dict[str, int],
+    local_storage,
+) -> None:
+    """SRS 12: supplier masked, buyer reduced to a wilaya and a date."""
+    batch_id = _completed_batch(client, company_headers, market_ref["verified"])
+    published = _publish_product(client, company_headers, batch_id).json()
+    raw = client.get(f"/api/v1/passport/{published['passport_slug']}").text
+
+    assert "masked" in raw
+    for personal in ("Manager", "contact@exemple-compost.dz", "Amina", "+213"):
+        assert personal not in raw
+
+
+def test_unknown_passport_is_404(client: TestClient) -> None:
+    missing = client.get("/api/v1/passport/dz-2026-999-aaaaaa")
+    assert missing.status_code == 404
+    assert missing.json()["code"] == "NOT_FOUND"
