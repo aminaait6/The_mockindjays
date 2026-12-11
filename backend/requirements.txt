@@ -1,0 +1,16 @@
+# Circuvert backend — Python 3.11+
+fastapi==0.167.0
+uvicorn[standard]==0.56.0
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.10
+pydantic[email]==2.14.4
+email-validator==2.4.0
+pydantic-settings==2.16.4
+bcrypt==5.1.0
+PyJWT==2.15.1
+python-multipart==0.0.34
+google-genai==3.9.0
+
+# dev / tests
+pytest==9.2.0
+httpx==0.29.0
