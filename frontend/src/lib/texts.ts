@@ -160,33 +160,48 @@ export const site = {
     home: "Accueil",
     howItWorks: "Comment ca marche",
     about: "A propos",
-    login: "Se connecter",
+    login: "Connexion",
     register: "Commencer",
     dashboard: "Mon espace",
     openMenu: "Ouvrir le menu",
   },
   hero: {
     eyebrow: "Agritech circulaire algerienne",
-    title: brand.tagline,
+    title: "Transformer les dechets agricoles en nouvelles opportunites",
     text: "GHALLA relie les agriculteurs qui ont des residus, les entreprises qui savent les transformer et les agriculteurs qui ont besoin de sols vivants. Un seul circuit, trois roles, chaque lot tracable.",
     primary: "Commencer",
     secondary: "Comment ca marche",
   },
+  /**
+   * The search card over the hero. It is a teaser, not a search: the public
+   * site carries no catalogue, so submitting it opens the sign-up — or the
+   * visitor's own dashboard, where the real search lives.
+   */
+  search: {
+    wasteTab: "Dechets agricoles",
+    fertTab: "Fertilisants",
+    wastePlaceholder: "Palmes de dattier, grignons d'olive, fumier...",
+    fertPlaceholder: "Compost, amendement, fertilisant...",
+    wilaya: "Wilaya",
+    wilayaAll: "Toutes les wilayas",
+    submit: "Rechercher",
+    note: "Apercu : la recherche complete s'ouvre dans votre espace.",
+  },
   loop: {
     eyebrow: "Le circuit",
-    title: "Un seul circuit, trois etapes",
+    title: "Un cycle, trois acteurs",
     text: "Du residu brule au sol fertile, sans sortir de la region.",
     steps: [
       {
-        title: "Le dechet",
-        text: "Palmes de dattier, grignons d'olive, fumier : l'agriculteur publie ce qu'il a, au lieu de le bruler.",
+        title: "L'agriculteur vend ses residus",
+        text: "Palmes de dattier, grignons d'olive, fumier : il publie ce qu'il a, au lieu de le bruler.",
       },
       {
-        title: "La transformation",
+        title: "L'entreprise transforme la matiere",
         text: "Une entreprise proche achete la matiere, compose son melange et produit un lot identifie.",
       },
       {
-        title: "Le fertilisant",
+        title: "L'agriculteur achete local",
         text: "Un autre agriculteur achete le produit fini, avec sa composition et son passeport de lot.",
       },
     ],
@@ -214,46 +229,111 @@ export const site = {
       },
     ],
   },
-  benefits: {
-    eyebrow: "Ce que cela change",
-    title: "De la valeur a chaque etape",
+  /**
+   * The two showcases. Every card is marked "Apercu" and carries no name, no
+   * price and no identifier: these are illustrations of what the platform
+   * holds, not listings. The real ones live behind the sign-in.
+   */
+  preview: "Apercu",
+  previewCta: "Voir sur GHALLA",
+  waste: {
+    title: "Dechets agricoles",
+    cta: "Voir toutes les annonces",
+    supplierLabel: "Fournisseur",
     items: [
       {
-        title: "Un revenu au lieu d'une fumee",
-        text: "Les residus qui partaient en fumee ou en decharge trouvent un acheteur dans la meme region.",
+        category: "Palmes de dattier",
+        title: "Palmes seches de taille",
+        wilaya: "Biskra",
+        quantityKg: 4000,
+        supplier: "Exploitation phoenicicole",
       },
       {
-        title: "De la matiere proche",
-        text: "Les entreprises sourcent a quelques dizaines de kilometres, avec un cout de transport estime.",
+        category: "Grignons d'olive",
+        title: "Grignons de trituration",
+        wilaya: "Bejaia",
+        quantityKg: 6000,
+        supplier: "Huilerie cooperative",
       },
       {
-        title: "Un sol qui se refait",
-        text: "Les agriculteurs achetent de la matiere organique produite localement, avec sa composition annoncee.",
+        category: "Fumier bovin",
+        title: "Fumier d'etable composte",
+        wilaya: "Setif",
+        quantityKg: 4500,
+        supplier: "Elevage laitier",
+      },
+      {
+        category: "Paille de ble",
+        title: "Bottes de paille de ble",
+        wilaya: "Tiaret",
+        quantityKg: 7000,
+        supplier: "Exploitation cerealiere",
       },
     ],
   },
-  trust: {
-    eyebrow: "Notre discipline",
-    title: "Ce que nous affirmons, et ce que nous n'affirmons pas",
+  fertilizers: {
+    title: "Fertilisants locaux",
+    cta: "Voir tout le catalogue",
+    classLabel: "Classe",
     items: [
       {
-        title: "Le laboratoire confirme",
-        text: "Un produit reste « en attente de verification » jusqu'a ce qu'un administrateur valide le PV du laboratoire. Aucune dose d'application n'est donnee.",
+        category: "Compost",
+        title: "Compost de palmes de dattier",
+        wilaya: "Biskra",
+        quantityKg: 20000,
+        producer: "Entreprise de compostage",
       },
       {
-        title: "Chaque lot est tracable",
-        text: "Chaque lot porte un code DZ-AAAA-NNN et un passeport public : origine, collecte, transformation, qualite, destination.",
+        category: "Amendement",
+        title: "Amendement aux grignons d'olive",
+        wilaya: "Bejaia",
+        quantityKg: 12000,
+        producer: "Unite de valorisation",
       },
       {
-        title: "L'IA est expliquee",
-        text: "Classification photo, correspondances, recommandations : chaque resultat affiche son score, ses raisons et son avertissement.",
+        category: "Fertilisant",
+        title: "Melange organo-mineral",
+        wilaya: "Setif",
+        quantityKg: 8000,
+        producer: "Unite de melange",
       },
     ],
+  },
+  /**
+   * The impact band. Real totals when GET /impact/national returns any (it
+   * anonymises and hides small wilayas, rule 13.12); otherwise the pilot's
+   * targets, labelled as targets. A target is never shown as an achievement.
+   */
+  impact: {
+    eyebrow: "Notre impact",
+    title: "Notre impact environnemental",
+    realLabel: "Chiffres de la plateforme",
+    realNote:
+      "Totaux anonymises de GET /impact/national : les wilayas de moins de trois contributeurs ne sont pas comptees.",
+    pilotLabel: "Objectifs du pilote",
+    pilotNote:
+      "Objectifs du projet pilote, non encore atteints : aucun chiffre n'est encore mesure.",
+    loading: "Chargement des chiffres...",
+    real: {
+      valorised: "Dechets valorises",
+      diverted: "Dechets detournes du brulage",
+      wilayas: "Wilayas actives",
+      categories: "Categories valorisees",
+    },
+    pilot: [
+      { value: "12 400 t", label: "Dechets agricoles a valoriser" },
+      { value: "7 800 t", label: "Fertilisants a produire" },
+      { value: "2 350", label: "Agriculteurs a raccorder" },
+      { value: "15", label: "Wilayas couvertes" },
+    ],
+  },
+  cta: {
+    title: "Construisons ensemble une agriculture plus circulaire",
+    text: "Fournisseur, transformateur ou acheteur : votre espace est pret.",
+    button: "Rejoindre GHALLA",
   },
   footer: {
     text: "GHALLA construit l'economie circulaire agricole algerienne : des residus de ferme aux fertilisants locaux.",
-    platform: "La plateforme",
-    about: "A propos",
     legal: "GHALLA — prototype, donnees de demonstration",
     specNote: "Les valeurs de reference sans source verifiee sont affichees comme indicatives.",
   },

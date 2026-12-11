@@ -26,6 +26,18 @@ export function formatKg(value: number | null | undefined, digits = 0): string {
   return `${nf(digits).format(value)} kg`;
 }
 
+/**
+ * `12,4 t` — kilograms read as tonnes.
+ *
+ * The one exception to the rule above, and only for the public impact band:
+ * a national total runs to seven digits in kg, which no visitor reads. Every
+ * screen that works with a quantity still speaks kg.
+ */
+export function formatTonnes(kg: number | null | undefined): string {
+  if (kg == null || Number.isNaN(kg)) return "\u2014";
+  return `${nf(1).format(kg / 1000)} t`;
+}
+
 /** `29,7 km`. */
 export function formatKm(value: number | null | undefined): string {
   if (value == null || Number.isNaN(value)) return "—";

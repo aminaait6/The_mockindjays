@@ -1,9 +1,14 @@
 /**
- * The public navbar: five links, no tool.
+ * The public navbar: three links, no tool.
  *
  * Everything functional lives behind the sign-in, inside the dashboards, so
  * the public site stays what a visitor needs — what GHALLA is, how it works,
  * and a way in. A signed-in visitor gets a shortcut back to their own space.
+ *
+ * The bar is a solid band rather than a floating pill, as in the mockup. It
+ * stays fixed, as it was before, so every other page keeps the top spacing it
+ * already allows for. Three columns, so the links stay centred on the page
+ * whatever the width of the lockup and the buttons around them.
  */
 
 import { Link } from "@tanstack/react-router";
@@ -26,35 +31,41 @@ export function Navbar() {
   const signedIn = status === "authenticated" && role;
 
   return (
-    <header className="fixed inset-x-0 top-4 z-50 px-4">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 rounded-full border border-border/70 bg-card/85 px-4 py-2.5 shadow-soft backdrop-blur-md">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-border/60 bg-cream/95 backdrop-blur-md">
+      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 md:h-20 md:px-8">
         <Logo />
-        <ul className="hidden items-center gap-1 lg:flex">
+
+        <ul className="hidden items-center gap-8 lg:flex">
           {links.map((link) => (
             <li key={link.to}>
               <Link
                 to={link.to}
                 activeOptions={{ exact: true }}
-                className="rounded-full px-3.5 py-2 text-sm font-medium text-foreground/75 transition-colors hover:text-primary data-[status=active]:bg-accent/60 data-[status=active]:text-primary"
+                className="text-sm font-medium text-foreground/70 transition-colors hover:text-primary data-[status=active]:font-semibold data-[status=active]:text-primary"
               >
                 {link.label}
               </Link>
             </li>
           ))}
         </ul>
-        <div className="flex items-center gap-1.5">
+
+        <div className="flex items-center gap-2">
           {signedIn ? (
-            <Button asChild className="hidden rounded-full px-5 sm:inline-flex">
+            <Button asChild className="hidden rounded-full px-6 sm:inline-flex">
               <Link to={roleHome[role]}>
                 <LayoutDashboard className="size-4" /> {site.nav.dashboard}
               </Link>
             </Button>
           ) : (
             <>
-              <Button asChild variant="ghost" className="hidden rounded-full sm:inline-flex">
+              <Button
+                asChild
+                variant="ghost"
+                className="hidden rounded-full text-sm font-medium sm:inline-flex"
+              >
                 <Link to="/login">{site.nav.login}</Link>
               </Button>
-              <Button asChild className="hidden rounded-full px-5 sm:inline-flex">
+              <Button asChild className="hidden rounded-full px-6 sm:inline-flex">
                 <Link to="/register">{site.nav.register}</Link>
               </Button>
             </>

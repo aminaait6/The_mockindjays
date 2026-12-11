@@ -1,43 +1,57 @@
+/**
+ * The site footer: the lockup and what GHALLA is on the left, the same links
+ * as the navbar on the right, the legal line under a rule.
+ *
+ * A light sage band, as in the mockup — the dark green belongs to the impact
+ * section just above it, and two dark bands in a row would read as one.
+ */
+
 import { Link } from "@tanstack/react-router";
 
 import { Logo } from "./Logo";
 import { brand, site } from "@/lib/texts";
 
+const links = [
+  { to: "/", label: site.nav.home },
+  { to: "/how-it-works", label: site.nav.howItWorks },
+  { to: "/about", label: site.nav.about },
+  { to: "/register", label: site.nav.register },
+  { to: "/login", label: site.nav.login },
+] as const;
+
 export function Footer() {
   return (
-    <footer className="bg-bistre text-primary-foreground">
-      <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-4">
-        <div className="md:col-span-2">
-          <Logo light />
-          <p className="mt-4 max-w-sm text-sm text-primary-foreground/70">{site.footer.text}</p>
-          <p className="mt-4 text-xs text-primary-foreground/50">{brand.loop}</p>
-        </div>
-        <div>
-          <h4 className="mb-3 text-sm font-semibold text-flax">{site.footer.platform}</h4>
-          <ul className="space-y-2 text-sm text-primary-foreground/75">
-            <li>
-              <Link to="/how-it-works">{site.nav.howItWorks}</Link>
-            </li>
-            <li>
-              <Link to="/register">{site.nav.register}</Link>
-            </li>
-            <li>
-              <Link to="/login">{site.nav.login}</Link>
-            </li>
+    <footer className="border-t border-border/70 bg-muted/60">
+      <div className="mx-auto max-w-7xl px-4 py-10 md:px-8 md:py-12">
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex items-start gap-4">
+            <Logo markClassName="size-11" className="shrink-0" />
+            <div className="hidden max-w-sm md:block">
+              <p className="text-sm text-muted-foreground">{brand.tagline}</p>
+              <p className="mt-1 text-xs text-muted-foreground/80">{brand.loop}</p>
+            </div>
+          </div>
+
+          <ul className="flex flex-wrap items-center gap-x-7 gap-y-2">
+            {links.map((link) => (
+              <li key={link.to}>
+                <Link
+                  to={link.to}
+                  className="text-sm font-medium text-foreground/70 transition-colors hover:text-primary"
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
-        <div>
-          <h4 className="mb-3 text-sm font-semibold text-flax">{site.footer.about}</h4>
-          <ul className="space-y-2 text-sm text-primary-foreground/75">
-            <li>
-              <Link to="/about">{site.nav.about}</Link>
-            </li>
-          </ul>
-          <p className="mt-4 text-xs text-primary-foreground/50">{site.footer.specNote}</p>
+
+        <p className="mt-8 max-w-2xl text-sm text-muted-foreground">{site.footer.text}</p>
+
+        <div className="mt-8 flex flex-col gap-2 border-t border-border/70 pt-6 text-xs text-muted-foreground md:flex-row md:items-center md:justify-between">
+          <p>© 2026 {site.footer.legal}</p>
+          <p>{site.footer.specNote}</p>
         </div>
-      </div>
-      <div className="border-t border-primary-foreground/10 py-5 text-center text-xs text-primary-foreground/50">
-        © 2026 {site.footer.legal}
       </div>
     </footer>
   );

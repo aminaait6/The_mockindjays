@@ -8,6 +8,30 @@
  * nothing depends on an external host.
  */
 
+/**
+ * The landing page's photographs, served from public/img/landing.
+ *
+ * These are real pictures, not the generated SVGs below: the public home page
+ * is the one screen a visitor judges the project on. They are PNG files — the
+ * extension says what the bytes are, so nothing here pretends to be a JPEG.
+ */
+export const landing = {
+  hero: "/img/landing/hero.png",
+  cta: "/img/landing/cta.png",
+  steps: ["/img/landing/step-1.png", "/img/landing/step-2.png", "/img/landing/step-3.png"],
+  waste: {
+    palm: "/img/landing/waste-palm.png",
+    olive: "/img/landing/waste-olive.png",
+    manure: "/img/landing/waste-manure.png",
+    straw: "/img/landing/waste-straw.png",
+  },
+  fertilizers: {
+    compost: "/img/landing/fert-2.png",
+    pomace: "/img/landing/fert-3.png",
+    blend: "/img/landing/fert-1.png",
+  },
+} as const;
+
 export const images = {
   hero: "/img/hero.svg",
   palm: "/img/palm.svg",

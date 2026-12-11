@@ -76,8 +76,8 @@
   --color-golden: var(--golden);
   --color-bistre: var(--bistre);
   --color-cream: var(--cream);
-  --font-display: "Fraunces", Georgia, serif;
-  --font-sans: "Manrope", system-ui, sans-serif;
+  --font-display: "Poppins", system-ui, sans-serif;
+  --font-sans: "Poppins", system-ui, sans-serif;
   --shadow-soft: var(--shadow-soft);
   --shadow-float: var(--shadow-float);
 }
