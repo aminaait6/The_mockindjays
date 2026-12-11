@@ -23,6 +23,7 @@ from app.db.base import init_db
 from app.routers import (
     auth,
     batches,
+    impact,
     lab_tests,
     listings,
     offers,
@@ -30,6 +31,7 @@ from app.routers import (
     passport,
     products,
     ref,
+    soil,
     transactions,
 )
 
@@ -118,6 +120,8 @@ app.include_router(batches.router, prefix=settings.API_V1_PREFIX)
 app.include_router(lab_tests.router, prefix=settings.API_V1_PREFIX)
 app.include_router(products.router, prefix=settings.API_V1_PREFIX)
 app.include_router(orders.router, prefix=settings.API_V1_PREFIX)
+app.include_router(soil.router, prefix=settings.API_V1_PREFIX)
+app.include_router(impact.router, prefix=settings.API_V1_PREFIX)
 app.include_router(passport.router, prefix=settings.API_V1_PREFIX)
 
 
