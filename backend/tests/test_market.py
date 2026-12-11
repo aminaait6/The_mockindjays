@@ -1703,3 +1703,57 @@ def test_national_dashboard_date_filters(
     outside = client.get(f"/api/v1/impact/national?from={tomorrow.isoformat()}").json()
     assert outside["items"] == []
     assert any("No completed transaction" in note for note in outside["notes"])
+
+
+# --------------------------------------------------------------------------- #
+# seed/seed_market.py
+# --------------------------------------------------------------------------- #
+def test_market_seed_rows_are_unverified_and_sourced_as_pending() -> None:
+    """SRS 7: a value without a precise citation is never marked verified."""
+    from seed import seed_market
+
+    for _code, _value, _unit, source, verified in seed_market.EMISSION_FACTORS:
+        assert verified is False
+        assert "to be provided" in source
+    for row in seed_market.PROCESS_TARGETS:
+        assert row[-1] is False
+        assert "to be provided" in row[-2]
+
+    # The seeded factor is the one the impact engine looks up.
+    codes = {code for code, *_ in seed_market.EMISSION_FACTORS}
+    assert impact_engine.TRANSPORT_FACTOR_CODE in codes
+
+    # The pasteable section mentions every seeded table and the version stamp.
+    section = seed_market.DATA_SOURCES_SECTION
+    for expected in ("emission_factors", "process_targets", "CROP_RULES", "{factors_version}"):
+        assert expected in section
+
+
+def test_market_seed_is_idempotent(db_session: Session, monkeypatch) -> None:
+    from seed import seed_market
+
+    monkeypatch.setattr(seed_market, "init_db", lambda: None)
+    monkeypatch.setattr(seed_market, "SessionLocal", lambda: _NonClosingSession(db_session))
+
+    seed_market.main()
+    seed_market.main()
+
+    factors = list(db_session.execute(select(EmissionFactor)).scalars())
+    targets = list(db_session.execute(select(ProcessTarget)).scalars())
+    assert len(factors) == len(seed_market.EMISSION_FACTORS)
+    assert len(targets) == len(seed_market.PROCESS_TARGETS)
+    assert factors[0].verified is False
+    assert targets[0].cn_min == 25.0 and targets[0].moisture_max_pct == 60.0
+
+
+class _NonClosingSession:
+    """Lends the test session to a seed script without letting it close it."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def __enter__(self) -> Session:
+        return self._session
+
+    def __exit__(self, *_exc) -> None:
+        return None
