@@ -1197,3 +1197,224 @@ def test_out_of_stock_products_are_not_recommended(
         "/api/v1/ai/advise-fertilizer", json={"crop_code": "olive"}, headers=buyer_headers
     ).json()
     assert advice == []
+
+
+# --------------------------------------------------------------------------- #
+# CA-9 — orders, stock and totals
+# --------------------------------------------------------------------------- #
+@pytest.fixture()
+def product_on_sale(
+    client: TestClient,
+    company_headers: dict[str, str],
+    market_ref: dict[str, int],
+    local_storage,
+) -> dict:
+    """A published product with 8000 kg in stock at 45 DZD/kg."""
+    batch_id = _completed_batch(client, company_headers, market_ref["verified"])
+    return _publish_product(client, company_headers, batch_id).json()
+
+
+def test_ca9_order_above_stock_is_refused_with_a_clear_message(
+    client: TestClient, buyer_headers: dict[str, str], product_on_sale: dict
+) -> None:
+    """CA-9: 409 refusal with a clear message (business rule 7)."""
+    response = client.post(
+        "/api/v1/orders",
+        json={"product_id": product_on_sale["id"], "quantity_kg": 9000},
+        headers=buyer_headers,
+    )
+    assert response.status_code == 409
+    body = response.json()
+    assert body["code"] == "INSUFFICIENT_STOCK"
+    assert "8000 kg are available" in body["detail"]
+    assert "9000 kg" in body["detail"]
+
+
+def test_order_total_is_computed_server_side(
+    client: TestClient, buyer_headers: dict[str, str], product_on_sale: dict
+) -> None:
+    """Business rule 8: a client-sent total is ignored."""
+    response = client.post(
+        "/api/v1/orders",
+        json={"product_id": product_on_sale["id"], "quantity_kg": 200, "total_dzd": 1},
+        headers=buyer_headers,
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["status"] == "placed"
+    assert body["price_per_kg_dzd"] == 45.0
+    assert body["total_dzd"] == 9000.0
+
+
+def test_stock_moves_at_confirmation_and_comes_back_on_cancel(
+    client: TestClient,
+    buyer_headers: dict[str, str],
+    company_headers: dict[str, str],
+    product_on_sale: dict,
+) -> None:
+    """Business rule 7."""
+    product_url = f"/api/v1/products/{product_on_sale['id']}"
+    order_id = client.post(
+        "/api/v1/orders",
+        json={"product_id": product_on_sale["id"], "quantity_kg": 3000},
+        headers=buyer_headers,
+    ).json()["id"]
+
+    # Placing an order does not move stock.
+    assert client.get(product_url, headers=buyer_headers).json()["stock_kg"] == 8000.0
+
+    confirmed = client.patch(
+        f"/api/v1/orders/{order_id}/status", json={"status": "confirmed"}, headers=company_headers
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    assert confirmed.json()["confirmed_at"] is not None
+    assert client.get(product_url, headers=buyer_headers).json()["stock_kg"] == 5000.0
+
+    cancelled = client.patch(
+        f"/api/v1/orders/{order_id}/status", json={"status": "cancelled"}, headers=company_headers
+    )
+    assert cancelled.status_code == 200
+    assert client.get(product_url, headers=buyer_headers).json()["stock_kg"] == 8000.0
+
+
+def test_stock_is_rechecked_at_confirmation(
+    client: TestClient,
+    buyer_headers: dict[str, str],
+    company_headers: dict[str, str],
+    product_on_sale: dict,
+) -> None:
+    """Two orders fit the stock separately, not together."""
+    first = client.post(
+        "/api/v1/orders",
+        json={"product_id": product_on_sale["id"], "quantity_kg": 5000},
+        headers=buyer_headers,
+    ).json()["id"]
+    second = client.post(
+        "/api/v1/orders",
+        json={"product_id": product_on_sale["id"], "quantity_kg": 5000},
+        headers=buyer_headers,
+    ).json()["id"]
+
+    assert client.patch(
+        f"/api/v1/orders/{first}/status", json={"status": "confirmed"}, headers=company_headers
+    ).status_code == 200
+    refused = client.patch(
+        f"/api/v1/orders/{second}/status", json={"status": "confirmed"}, headers=company_headers
+    )
+    assert refused.status_code == 409
+    assert refused.json()["code"] == "INSUFFICIENT_STOCK"
+
+
+def test_order_status_transitions_are_checked(
+    client: TestClient,
+    buyer_headers: dict[str, str],
+    company_headers: dict[str, str],
+    product_on_sale: dict,
+) -> None:
+    order_id = client.post(
+        "/api/v1/orders",
+        json={"product_id": product_on_sale["id"], "quantity_kg": 100},
+        headers=buyer_headers,
+    ).json()["id"]
+    url = f"/api/v1/orders/{order_id}/status"
+
+    skipping = client.patch(url, json={"status": "delivered"}, headers=company_headers)
+    assert skipping.status_code == 409
+    assert skipping.json()["code"] == "INVALID_ORDER_TRANSITION"
+
+    client.patch(url, json={"status": "confirmed"}, headers=company_headers)
+    assert client.patch(url, json={"status": "delivered"}, headers=company_headers).status_code == 200
+    final = client.patch(url, json={"status": "cancelled"}, headers=company_headers)
+    assert final.status_code == 409
+
+
+def test_buyer_can_cancel_only_before_confirmation(
+    client: TestClient,
+    buyer_headers: dict[str, str],
+    company_headers: dict[str, str],
+    product_on_sale: dict,
+) -> None:
+    def _place(kg: float) -> int:
+        return client.post(
+            "/api/v1/orders",
+            json={"product_id": product_on_sale["id"], "quantity_kg": kg},
+            headers=buyer_headers,
+        ).json()["id"]
+
+    early = _place(100)
+    cancelled = client.patch(f"/api/v1/orders/{early}/cancel", headers=buyer_headers)
+    assert cancelled.status_code == 200
+    assert cancelled.json()["status"] == "cancelled"
+
+    late = _place(100)
+    client.patch(
+        f"/api/v1/orders/{late}/status", json={"status": "confirmed"}, headers=company_headers
+    )
+    too_late = client.patch(f"/api/v1/orders/{late}/cancel", headers=buyer_headers)
+    assert too_late.status_code == 409
+    assert too_late.json()["code"] == "ORDER_ALREADY_CONFIRMED"
+
+
+def test_orders_are_visible_to_their_actors_only(
+    client: TestClient,
+    auth_headers,
+    buyer_headers: dict[str, str],
+    company_headers: dict[str, str],
+    product_on_sale: dict,
+) -> None:
+    order_id = client.post(
+        "/api/v1/orders",
+        json={"product_id": product_on_sale["id"], "quantity_kg": 100},
+        headers=buyer_headers,
+    ).json()["id"]
+
+    assert client.get(f"/api/v1/orders/{order_id}", headers=buyer_headers).status_code == 200
+    assert client.get(f"/api/v1/orders/{order_id}", headers=company_headers).status_code == 200
+
+    other_company = auth_headers(COMPANY_B)
+    assert client.get(f"/api/v1/orders/{order_id}", headers=other_company).status_code == 403
+    assert client.patch(
+        f"/api/v1/orders/{order_id}/status", json={"status": "confirmed"}, headers=other_company
+    ).status_code == 403
+
+    mine_buyer = client.get("/api/v1/orders/mine", headers=buyer_headers).json()
+    assert mine_buyer["total"] == 1
+    mine_company = client.get("/api/v1/orders/mine", headers=company_headers).json()
+    assert mine_company["total"] == 1
+    assert client.get("/api/v1/orders/mine", headers=other_company).json()["total"] == 0
+    assert client.get(
+        "/api/v1/orders/mine?status=confirmed", headers=buyer_headers
+    ).json()["total"] == 0
+
+    assert client.get("/api/v1/orders/4242", headers=buyer_headers).status_code == 404
+    assert client.post("/api/v1/orders", json={"product_id": 1, "quantity_kg": 1}).status_code == 401
+
+
+def test_order_on_a_missing_product_is_404(
+    client: TestClient, buyer_headers: dict[str, str]
+) -> None:
+    response = client.post(
+        "/api/v1/orders", json={"product_id": 4242, "quantity_kg": 10}, headers=buyer_headers
+    )
+    assert response.status_code == 404
+
+
+def test_passport_destination_appears_once_an_order_is_confirmed(
+    client: TestClient,
+    buyer_headers: dict[str, str],
+    company_headers: dict[str, str],
+    product_on_sale: dict,
+) -> None:
+    """SRS 12.5: destination is a wilaya and a date, with no personal data."""
+    order_id = client.post(
+        "/api/v1/orders",
+        json={"product_id": product_on_sale["id"], "quantity_kg": 200},
+        headers=buyer_headers,
+    ).json()["id"]
+    client.patch(
+        f"/api/v1/orders/{order_id}/status", json={"status": "confirmed"}, headers=company_headers
+    )
+
+    passport = client.get(f"/api/v1/passport/{product_on_sale['passport_slug']}").json()
+    assert passport["destination"]["wilaya"] == "Tizi Ouzou"
+    assert passport["destination"]["date"] == dt.date.today().isoformat()
