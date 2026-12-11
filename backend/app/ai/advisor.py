@@ -323,6 +323,29 @@ def llm_is_configured() -> bool:
     return bool(settings.GEMINI_API_KEY.strip())
 
 
+def _call_llm(prompt: str) -> str:
+    """One Gemini call at temperature 0, capped at 10 s (SRS 7).
+
+    Kept as its own function so `reword()` can be tested without the network
+    and so swapping the provider touches one place (risk table: "swappable
+    adapter").
+    """
+    from google import genai  # imported lazily: the key may never be set
+    from google.genai import types
+
+    client = genai.Client(api_key=settings.GEMINI_API_KEY)
+    response = client.models.generate_content(
+        model=settings.GEMINI_MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            temperature=0,
+            max_output_tokens=300,
+            http_options=types.HttpOptions(timeout=10_000),
+        ),
+    )
+    return response.text or ""
+
+
 def reword(advice: Advice, crop_code: str) -> str:
     """Ask the LLM to reword the computed facts; fall back to the template.
 
@@ -348,20 +371,7 @@ def reword(advice: Advice, crop_code: str) -> str:
     )
 
     try:
-        from google import genai  # imported lazily: optional at runtime
-        from google.genai import types
-
-        client = genai.Client(api_key=settings.GEMINI_API_KEY)
-        response = client.models.generate_content(
-            model=settings.GEMINI_MODEL,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                temperature=0,
-                max_output_tokens=300,
-                http_options=types.HttpOptions(timeout=10_000),
-            ),
-        )
-        text = (response.text or "").strip()
+        text = _call_llm(prompt).strip()
     except Exception as exc:  # noqa: BLE001 - any AI failure falls back (CA-3)
         logger.warning("Advisor LLM unavailable, using the template: %s", exc)
         return fallback

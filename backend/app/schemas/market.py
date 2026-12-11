@@ -309,6 +309,8 @@ class AdviceOut(BaseModel):
     reasons_against: list[str] = Field(default_factory=list)
     flags: list[str] = Field(default_factory=list)
     explanation: str
+    #: RF-T5: every AI result carries its "suggestion to verify" warning.
+    disclaimer: str
 
 
 # --------------------------------------------------------------------------- #

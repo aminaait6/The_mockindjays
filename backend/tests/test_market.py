@@ -25,7 +25,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.ai import planner
+from app.ai import advisor, planner
 from app.core.enums import UserRole
 from app.db.base import Base
 from app.models.core import Crop, User, WasteCategory
@@ -861,3 +861,339 @@ def test_unknown_passport_is_404(client: TestClient) -> None:
     missing = client.get("/api/v1/passport/dz-2026-999-aaaaaa")
     assert missing.status_code == 404
     assert missing.json()["code"] == "NOT_FOUND"
+
+
+# --------------------------------------------------------------------------- #
+# IA-4 advisor, as pure functions
+# --------------------------------------------------------------------------- #
+def _facts(product_id: int, **overrides) -> advisor.ProductFacts:
+    base = {
+        "product_id": product_id,
+        "name": f"Produit {product_id}",
+        "product_class": "compost",
+        "price_per_kg_dzd": 45.0,
+        "stock_kg": 1000.0,
+        "n_pct": 1.4,
+        "p_pct": 0.6,
+        "k_pct": 1.1,
+        "organic_matter_pct": 38.0,
+        "ph": 7.6,
+        "ec_ds_m": 2.0,
+        "lab_verified": True,
+        "wilaya": "Biskra",
+    }
+    base.update(overrides)
+    return advisor.ProductFacts(**base)
+
+
+def test_crop_rules_are_unverified_reference_data() -> None:
+    """SRS 7 and 19: crop values are not sourced yet, so never claimed."""
+    assert set(advisor.CROP_RULES) == {"date_palm", "olive", "tomato", "potato", "cereals"}
+    for rule in advisor.CROP_RULES.values():
+        assert rule.verified is False
+        assert rule.source is None
+    # Salt-sensitive crops have the lower thresholds.
+    assert advisor.CROP_RULES["potato"].salinity_threshold_ec_ds_m < (
+        advisor.CROP_RULES["date_palm"].salinity_threshold_ec_ds_m
+    )
+    assert advisor.crop_rule("unheard-of") is advisor.DEFAULT_CROP_RULE
+
+
+def test_salinity_is_considered_and_soil_lowers_the_headroom() -> None:
+    tomato = advisor.crop_rule("tomato")
+    assert advisor.salinity_is_risky(3.1, tomato) is True
+    assert advisor.salinity_is_risky(1.0, tomato) is False
+    # An already saline soil makes a borderline product risky.
+    saline = advisor.SoilValues(ec_ds_m=2.0)
+    assert advisor.salinity_is_risky(1.0, tomato, saline) is True
+
+
+def test_score_gives_reasons_both_ways_and_never_a_dose() -> None:
+    advice = advisor.score_product(
+        _facts(1, n_pct=0.2, organic_matter_pct=38.0, ec_ds_m=1.0, lab_verified=False),
+        advisor.crop_rule("olive"),
+        advisor.SoilValues(ph=7.8, ec_ds_m=1.2, organic_matter_pct=1.1, from_lab_test=True),
+    )
+    assert advice.reasons_for  # organic matter on a poor soil
+    assert any("nitrogen" in reason.lower() for reason in advice.reasons_against)
+    assert advisor.FLAG_LAB_NOT_VERIFIED in advice.flags
+    assert advisor.FLAG_CROP_REFERENCE_UNVERIFIED in advice.flags
+    assert 0.0 <= advice.score <= 1.0
+
+    text = advisor.template_explanation(advice)
+    assert "No application dose" in text
+    assert "safe" not in text.lower() and "validated" not in text.lower()
+
+
+def test_unknown_soil_is_flagged_not_guessed() -> None:
+    advice = advisor.score_product(_facts(1), advisor.crop_rule("olive"), advisor.SoilValues())
+    assert advisor.FLAG_SOIL_UNKNOWN in advice.flags
+
+
+def test_unverified_product_can_never_rank_first() -> None:
+    """IA-4 / CA-8: even with the best score, it is moved behind a verified one."""
+    best_unverified = _facts(1, organic_matter_pct=45.0, n_pct=2.5, lab_verified=False)
+    weaker_verified = _facts(2, organic_matter_pct=12.0, n_pct=0.3, lab_verified=True)
+    ranked = advisor.rank_products([best_unverified, weaker_verified], advisor.crop_rule("olive"))
+
+    assert ranked[0].product.product_id == 2
+    assert ranked[0].product.lab_verified is True
+    assert ranked[1].product.product_id == 1
+    # The ranking did not rewrite the scores to get there.
+    assert ranked[1].score > ranked[0].score
+
+
+def test_all_unverified_products_still_rank(the_crop="olive") -> None:
+    ranked = advisor.rank_products(
+        [_facts(1, lab_verified=False), _facts(2, lab_verified=False)],
+        advisor.crop_rule(the_crop),
+    )
+    assert [a.product.product_id for a in ranked] == [1, 2]
+    assert all(advisor.FLAG_LAB_NOT_VERIFIED in a.flags for a in ranked)
+
+
+def test_price_and_origin_only_break_ties() -> None:
+    """Business rule 13.9."""
+    cheap_far = _facts(1, price_per_kg_dzd=20.0, wilaya="Tizi Ouzou")
+    dear_local = _facts(2, price_per_kg_dzd=90.0, wilaya="Biskra")
+    ranked = advisor.rank_products(
+        [cheap_far, dear_local], advisor.crop_rule("olive"), buyer_wilaya="Biskra"
+    )
+    # Same agronomic score, so local origin wins the tie, not the price.
+    assert ranked[0].score == ranked[1].score
+    assert ranked[0].product.product_id == 2
+
+    # Without a local product, the cheaper one wins the tie.
+    ranked_no_local = advisor.rank_products(
+        [_facts(1, price_per_kg_dzd=90.0, wilaya=None), _facts(2, price_per_kg_dzd=20.0, wilaya=None)],
+        advisor.crop_rule("olive"),
+    )
+    assert ranked_no_local[0].product.product_id == 2
+
+    # A better agronomic fit beats a cheaper, more local product.
+    strong_far = _facts(1, n_pct=2.5, organic_matter_pct=45.0, price_per_kg_dzd=90.0, wilaya=None)
+    weak_local = _facts(2, n_pct=0.1, organic_matter_pct=2.0, price_per_kg_dzd=10.0, wilaya="Biskra")
+    ranked_quality = advisor.rank_products(
+        [strong_far, weak_local], advisor.crop_rule("tomato"), buyer_wilaya="Biskra"
+    )
+    assert ranked_quality[0].product.product_id == 1
+
+
+def test_llm_output_is_rejected_when_it_invents_numbers(monkeypatch) -> None:
+    """SRS 6: the LLM may only reword, never add a number."""
+    advice = advisor.score_product(_facts(1), advisor.crop_rule("olive"), advisor.SoilValues())
+    template = advisor.template_explanation(advice)
+
+    # Not configured -> template, no call attempted.
+    monkeypatch.setattr(advisor.settings, "GEMINI_API_KEY", "")
+    assert advisor.reword(advice, "olive") == template
+
+    monkeypatch.setattr(advisor.settings, "GEMINI_API_KEY", "test-key")
+
+    # A rewrite that introduces "250 kg" is refused: the number is not a fact.
+    monkeypatch.setattr(
+        advisor, "_call_llm", lambda prompt: "Apply 250 kg per hectare of this compost."
+    )
+    assert advisor.reword(advice, "olive") == template
+
+    # A rewrite that says the product is "validated" is refused too.
+    monkeypatch.setattr(advisor, "_call_llm", lambda prompt: "This compost is validated.")
+    assert advisor.reword(advice, "olive") == template
+
+    # An AI failure falls back silently (CA-3).
+    def _boom(prompt):
+        raise RuntimeError("API unreachable from Algeria")
+
+    monkeypatch.setattr(advisor, "_call_llm", _boom)
+    assert advisor.reword(advice, "olive") == template
+
+    # A faithful rewrite is kept.
+    faithful = "This compost improves soil organic matter but does not cover nitrogen needs."
+    monkeypatch.setattr(advisor, "_call_llm", lambda prompt: faithful)
+    assert advisor.reword(advice, "olive") == faithful
+
+
+def test_number_extraction_helper() -> None:
+    assert advisor._extract_numbers("EC 3.1 dS/m and 45 DZD") == {"3.1", "45"}
+    assert advisor._extract_numbers("no digits here") == set()
+
+
+# --------------------------------------------------------------------------- #
+# 10.7 — PUT / GET /soil
+# --------------------------------------------------------------------------- #
+def test_soil_profile_is_saved_and_read_back(
+    client: TestClient, buyer_headers: dict[str, str], company_headers: dict[str, str]
+) -> None:
+    assert client.get("/api/v1/soil", headers=buyer_headers).status_code == 404
+
+    saved = client.put(
+        "/api/v1/soil",
+        json={
+            "wilaya": "Tizi Ouzou",
+            "ph": 7.8,
+            "ec_ds_m": 1.2,
+            "organic_matter_pct": 1.1,
+            "texture": "limoneuse",
+            "from_lab_test": True,
+        },
+        headers=buyer_headers,
+    )
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["wilaya"] == "Tizi Ouzou"
+    assert saved.json()["from_lab_test"] is True
+
+    again = client.get("/api/v1/soil", headers=buyer_headers).json()
+    assert (again["ph"], again["ec_ds_m"], again["organic_matter_pct"]) == (7.8, 1.2, 1.1)
+
+    # Unknown values stay unknown (RF-A1), and PUT replaces the profile.
+    cleared = client.put("/api/v1/soil", json={"wilaya": "Biskra"}, headers=buyer_headers)
+    assert cleared.json()["ph"] is None
+    assert cleared.json()["texture"] is None
+
+    # Soil belongs to buyers.
+    assert client.put("/api/v1/soil", json={}, headers=company_headers).status_code == 403
+    assert client.get("/api/v1/soil").status_code == 401
+
+
+def test_soil_rejects_impossible_values(client: TestClient, buyer_headers: dict[str, str]) -> None:
+    bad = client.put("/api/v1/soil", json={"ph": 20}, headers=buyer_headers)
+    assert bad.status_code == 422
+    assert bad.json()["code"] == "VALIDATION_ERROR"
+
+
+# --------------------------------------------------------------------------- #
+# CA-8 — POST /ai/advise-fertilizer
+# --------------------------------------------------------------------------- #
+def test_ca8_recommendation_ranks_with_reasons_and_never_puts_unverified_first(
+    client: TestClient,
+    db_session: Session,
+    company_headers: dict[str, str],
+    buyer_headers: dict[str, str],
+    market_ref: dict[str, int],
+    local_storage,
+) -> None:
+    """CA-8: ranking with reasons for and against; unverified never first."""
+    strong_batch = _completed_batch(client, company_headers, market_ref["verified"])
+    strong = _publish_product(
+        client,
+        company_headers,
+        strong_batch,
+        name="Compost riche",
+        n_pct=2.5,
+        organic_matter_pct=45,
+        ec_ds_m=1.0,
+    ).json()
+
+    weak_batch = _completed_batch(client, company_headers, market_ref["verified"])
+    weak = _publish_product(
+        client,
+        company_headers,
+        weak_batch,
+        name="Amendement pauvre",
+        product_class="amendment",
+        n_pct=0.2,
+        organic_matter_pct=8,
+        ec_ds_m=1.0,
+    ).json()
+
+    # The weaker product is the only one with a verified report.
+    admin_headers = _make_admin(client, db_session)
+    client.patch(
+        f"/api/v1/admin/products/{weak['id']}/verify-lab",
+        json={"verified": True},
+        headers=admin_headers,
+    )
+
+    response = client.post(
+        "/api/v1/ai/advise-fertilizer",
+        json={
+            "crop_code": "olive",
+            "wilaya": "Tizi Ouzou",
+            "stage": "vegetative",
+            "irrigation": "drip",
+            "soil": {"ph": 7.8, "ec_ds_m": 1.2, "organic_matter_pct": 1.1, "from_lab_test": True},
+        },
+        headers=buyer_headers,
+    )
+    assert response.status_code == 200, response.text
+    advice = response.json()
+    assert len(advice) == 2
+
+    first, second = advice
+    assert first["product_id"] == weak["id"]
+    assert first["lab_verified"] is True
+    assert second["product_id"] == strong["id"]
+    assert second["score"] > first["score"]  # scores were not rewritten
+
+    assert "laboratory report not verified" in second["flags"]
+    assert any("nitrogen" in reason.lower() for reason in first["reasons_against"])
+    assert first["reasons_for"]
+    assert first["role"] == "amendment"
+    assert "crop reference data not verified: indicative" in first["flags"]
+    for item in advice:
+        assert "No application dose" in item["explanation"]
+        assert "suggestion to verify" in item["disclaimer"].lower()
+
+
+def test_advise_uses_the_saved_soil_when_none_is_sent(
+    client: TestClient,
+    company_headers: dict[str, str],
+    buyer_headers: dict[str, str],
+    market_ref: dict[str, int],
+    local_storage,
+) -> None:
+    batch_id = _completed_batch(client, company_headers, market_ref["verified"])
+    _publish_product(client, company_headers, batch_id, ec_ds_m=1.0)
+
+    without_profile = client.post(
+        "/api/v1/ai/advise-fertilizer", json={"crop_code": "olive"}, headers=buyer_headers
+    ).json()
+    assert "soil values unknown: recommendation less precise" in without_profile[0]["flags"]
+
+    client.put(
+        "/api/v1/soil",
+        json={"ph": 7.8, "ec_ds_m": 0.5, "organic_matter_pct": 1.0},
+        headers=buyer_headers,
+    )
+    with_profile = client.post(
+        "/api/v1/ai/advise-fertilizer", json={"crop_code": "olive"}, headers=buyer_headers
+    ).json()
+    assert "soil values unknown: recommendation less precise" not in with_profile[0]["flags"]
+
+
+def test_advise_rejects_unknown_crop_and_other_roles(
+    client: TestClient, buyer_headers: dict[str, str], company_headers: dict[str, str]
+) -> None:
+    unknown = client.post(
+        "/api/v1/ai/advise-fertilizer", json={"crop_code": "banana"}, headers=buyer_headers
+    )
+    assert unknown.status_code == 422
+    assert unknown.json()["code"] == "UNKNOWN_CROP"
+
+    forbidden = client.post(
+        "/api/v1/ai/advise-fertilizer", json={"crop_code": "olive"}, headers=company_headers
+    )
+    assert forbidden.status_code == 403
+
+    empty = client.post(
+        "/api/v1/ai/advise-fertilizer", json={"crop_code": "olive"}, headers=buyer_headers
+    )
+    assert empty.status_code == 200 and empty.json() == []
+
+
+def test_out_of_stock_products_are_not_recommended(
+    client: TestClient,
+    company_headers: dict[str, str],
+    buyer_headers: dict[str, str],
+    market_ref: dict[str, int],
+    local_storage,
+) -> None:
+    batch_id = _completed_batch(client, company_headers, market_ref["verified"])
+    product_id = _publish_product(client, company_headers, batch_id, ec_ds_m=1.0).json()["id"]
+    client.patch(
+        f"/api/v1/products/{product_id}", json={"stock_kg": 0}, headers=company_headers
+    )
+    advice = client.post(
+        "/api/v1/ai/advise-fertilizer", json={"crop_code": "olive"}, headers=buyer_headers
+    ).json()
+    assert advice == []
