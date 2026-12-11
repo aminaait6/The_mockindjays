@@ -278,7 +278,14 @@ def verify_lab_report(
     admin: User = Depends(require_role(UserRole.admin)),
     db: Session = Depends(get_db),
 ) -> ProductOut:
-    """An admin marks a laboratory report as verified, or takes it back."""
+    """An admin marks a laboratory report as verified, or takes it back.
+
+    The verification is also what unlocks the fertilizer substitution of the
+    impact reports behind this product: SRS 14 forbids claiming substituted
+    nutrients without a verified composition, so those reports are recomputed
+    here, in both directions - verifying fills the substitution in, taking the
+    verification back removes it.
+    """
     product = db.get(FertilizerProduct, product_id)
     if product is None:
         raise ApiError(status.HTTP_404_NOT_FOUND, "Product not found", code=ErrorCode.NOT_FOUND)
@@ -286,5 +293,10 @@ def verify_lab_report(
     product.lab_verified = payload.verified
     product.lab_verified_at = dt.datetime.now(dt.timezone.utc) if payload.verified else None
     db.commit()
+
+    from app.routers.offers import recompute_impacts_for_batch
+
+    recompute_impacts_for_batch(db, product.batch_id)
+
     db.refresh(product)
     return product_out(product)

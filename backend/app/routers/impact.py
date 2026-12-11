@@ -77,26 +77,34 @@ def build_impact_record(
             row so /impact/me and /impact/national need no cross-stream join.
 
     Returns:
-        The stored `ImpactRecord` (committed).
+        The stored `ImpactRecord` (committed), inserted or updated in place.
     """
     result = impact_engine.compute_impact(facts, load_transport_factor(db))
-    record = ImpactRecord(
-        offer_id=result.offer_id,
-        batch_id=context.get("batch_id"),
-        supplier_user_id=context.get("supplier_user_id"),
-        company_user_id=context.get("company_user_id"),
-        wilaya_id=context.get("wilaya_id"),
-        category_code=context.get("category_code"),
-        waste_valorised_kg=result.waste_valorised_kg,
-        waste_diverted_kg=result.waste_diverted_kg,
-        disposal_method_declared=result.disposal_method_declared,
-        transport_km=result.transport_km,
-        transport_co2e_kg=result.transport_co2e_kg,
-        substitution=result.substitution,
-        assumptions=result.assumptions + result.notes,
-        factors_version=result.factors_version,
-    )
-    db.add(record)
+
+    # One report per transaction (unique offer_id): an existing row is updated
+    # in place, so recomputing after a laboratory verification does not try to
+    # insert a duplicate.
+    record = db.execute(
+        select(ImpactRecord).where(ImpactRecord.offer_id == result.offer_id)
+    ).scalar_one_or_none()
+    if record is None:
+        record = ImpactRecord(offer_id=result.offer_id)
+        db.add(record)
+
+    record.batch_id = context.get("batch_id")
+    record.supplier_user_id = context.get("supplier_user_id")
+    record.company_user_id = context.get("company_user_id")
+    record.wilaya_id = context.get("wilaya_id")
+    record.category_code = context.get("category_code")
+    record.waste_valorised_kg = result.waste_valorised_kg
+    record.waste_diverted_kg = result.waste_diverted_kg
+    record.disposal_method_declared = result.disposal_method_declared
+    record.transport_km = result.transport_km
+    record.transport_co2e_kg = result.transport_co2e_kg
+    record.substitution = result.substitution
+    record.assumptions = result.assumptions + result.notes
+    record.factors_version = result.factors_version
+
     db.commit()
     db.refresh(record)
     return record

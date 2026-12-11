@@ -173,7 +173,9 @@ def _require_author(offer: PurchaseOffer, user: User) -> None:
 # --------------------------------------------------------------------------- #
 # Business rule 13.11: build the impact report when both sides are ready
 # --------------------------------------------------------------------------- #
-def build_impact_if_complete(db: Session, offer: PurchaseOffer) -> ImpactRecord | None:
+def build_impact_if_complete(
+    db: Session, offer: PurchaseOffer, *, recompute: bool = False
+) -> ImpactRecord | None:
     """Create the impact report of a transaction, if it is now complete.
 
     Rule 13.11 needs two facts that arrive in either order: the collection is
@@ -182,8 +184,13 @@ def build_impact_if_complete(db: Session, offer: PurchaseOffer) -> ImpactRecord 
     function, and whichever comes second builds the report.
 
     Idempotent: `impact_records.offer_id` is unique, and an existing report is
-    returned untouched rather than recomputed, so a stored report never changes
-    under its reader.
+    returned untouched, so a stored report does not change under its reader.
+
+    Args:
+        recompute: Rebuild an existing report from the current facts. Set when
+            something the report depends on has just changed - a laboratory
+            verification fills in the fertilizer substitution, which SRS 14
+            only allows once the composition is verified.
 
     Returns:
         The report, or None while the transaction is not complete.
@@ -196,7 +203,7 @@ def build_impact_if_complete(db: Session, offer: PurchaseOffer) -> ImpactRecord 
     existing = db.execute(
         select(ImpactRecord).where(ImpactRecord.offer_id == offer.id)
     ).scalar_one_or_none()
-    if existing is not None:
+    if existing is not None and not recompute:
         return existing
 
     row = db.execute(
@@ -251,6 +258,35 @@ def build_impact_if_complete(db: Session, offer: PurchaseOffer) -> ImpactRecord 
         wilaya_id=listing.wilaya_id,
         category_code=category.code if category else None,
     )
+
+
+def recompute_impacts_for_batch(db: Session, batch_id: int) -> list[ImpactRecord]:
+    """Rebuild the impact reports of every transaction feeding a batch.
+
+    Called when a fact the reports depend on changes after they were written -
+    today, an admin verifying a laboratory report, which is what lets SRS 14
+    show a fertilizer substitution at all.
+
+    Returns:
+        The reports that were rebuilt; transactions that are not complete are
+        left alone.
+    """
+    offers = db.execute(
+        select(PurchaseOffer)
+        .join(BatchInput, BatchInput.listing_id == PurchaseOffer.listing_id)
+        .where(
+            BatchInput.batch_id == batch_id,
+            PurchaseOffer.status == OfferStatus.accepted,
+        )
+        .order_by(PurchaseOffer.id)
+    ).scalars().unique()
+
+    rebuilt = []
+    for offer in offers:
+        record = build_impact_if_complete(db, offer, recompute=True)
+        if record is not None:
+            rebuilt.append(record)
+    return rebuilt
 
 
 # --------------------------------------------------------------------------- #
