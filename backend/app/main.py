@@ -21,11 +21,13 @@ from app.core.config import settings
 from app.core.errors import ErrorCode, default_code_for_status, error_body
 from app.db.base import init_db
 from app.routers import (
+    admin,
     auth,
     batches,
     impact,
     lab_tests,
     listings,
+    matches,
     offers,
     orders,
     passport,
@@ -113,7 +115,9 @@ app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(ref.router, prefix=settings.API_V1_PREFIX)
 # Supply side: waste from the field to the factory gate.
 app.include_router(listings.router, prefix=settings.API_V1_PREFIX)
+app.include_router(listings.ai_router, prefix=settings.API_V1_PREFIX)
 app.include_router(offers.router, prefix=settings.API_V1_PREFIX)
+app.include_router(matches.router, prefix=settings.API_V1_PREFIX)
 app.include_router(transactions.router, prefix=settings.API_V1_PREFIX)
 # Market side: production, quality, sale of the finished product.
 app.include_router(batches.router, prefix=settings.API_V1_PREFIX)
@@ -123,6 +127,8 @@ app.include_router(orders.router, prefix=settings.API_V1_PREFIX)
 app.include_router(soil.router, prefix=settings.API_V1_PREFIX)
 app.include_router(impact.router, prefix=settings.API_V1_PREFIX)
 app.include_router(passport.router, prefix=settings.API_V1_PREFIX)
+# Administration.
+app.include_router(admin.router, prefix=settings.API_V1_PREFIX)
 
 
 @app.get("/health", tags=["system"])
