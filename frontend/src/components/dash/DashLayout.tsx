@@ -16,7 +16,6 @@
 import { Link } from "@tanstack/react-router";
 import {
   BarChart3,
-  Beaker,
   CircleUser,
   ClipboardList,
   Factory,
@@ -29,7 +28,6 @@ import {
   PlusCircle,
   ShoppingBag,
   Sprout,
-  Store,
   Users,
   Wheat,
 } from "lucide-react";
@@ -73,9 +71,7 @@ const navByRole: Record<UserRole, NavGroup[]> = {
       title: dash.groups.buy,
       items: [
         { to: "/dashboard/farmer/advisor", label: dash.nav.farmer.advisor, icon: Sprout },
-        { to: "/dashboard/farmer/catalog", label: dash.nav.farmer.catalog, icon: Store },
         { to: "/dashboard/farmer/orders", label: dash.nav.farmer.orders, icon: ShoppingBag },
-        { to: "/dashboard/farmer/soil", label: dash.nav.farmer.soil, icon: Beaker },
       ],
     },
     {
@@ -330,33 +326,5 @@ export function Panel({
       </div>
       {children}
     </section>
-  );
-}
-
-/** The "what to do next" card of every overview page. */
-export function NextStep({
-  title,
-  text,
-  cta,
-  to,
-  icon: Icon = Sprout,
-}: {
-  title: string;
-  text: string;
-  cta: string;
-  to: string;
-  icon?: ComponentType<{ className?: string }> | undefined;
-}) {
-  return (
-    <article className="flex flex-col rounded-3xl border border-border bg-flax-gradient p-5 shadow-soft">
-      <span className="grid size-10 place-items-center rounded-full bg-card text-primary">
-        <Icon className="size-5" />
-      </span>
-      <h3 className="mt-3 font-display text-base font-semibold text-foreground">{title}</h3>
-      <p className="mt-1 flex-1 text-sm text-muted-foreground">{text}</p>
-      <Button asChild className="mt-4 w-fit rounded-full">
-        <Link to={to}>{cta}</Link>
-      </Button>
-    </article>
   );
 }

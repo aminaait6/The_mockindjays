@@ -50,11 +50,11 @@ export type Showcase = "waste" | "fertilizers";
 function destination(role: UserRole | null, showcase: Showcase): string {
   if (!role) return "/register";
   if (role === "company") {
-    return showcase === "waste" ? "/dashboard/company/marketplace" : "/dashboard/company/products";
+    return showcase === "waste" ? "/dashboard/company/matches" : "/dashboard/company/production";
   }
   if (role === "farmer") {
     // One farmer account does both sides, so the showcase picks the page.
-    return showcase === "fertilizers" ? "/dashboard/farmer/catalog" : "/dashboard/farmer/listings";
+    return showcase === "fertilizers" ? "/dashboard/farmer/advisor" : "/dashboard/farmer/listings";
   }
   return roleHome[role];
 }

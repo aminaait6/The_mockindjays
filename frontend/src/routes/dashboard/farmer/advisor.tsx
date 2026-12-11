@@ -27,13 +27,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { api, ApiError, errorMessage } from "@/lib/api";
+import { api, errorMessage } from "@/lib/api";
 import type { AdviceOut, CropStage, Irrigation } from "@/lib/api-types";
 import { formatKg, formatPricePerKg } from "@/lib/format";
 import { keys, useCrops, useWilayas } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
 import {
   buyer as t,
+  fields,
   irrigationLabels,
   notices,
   productClassLabels,
@@ -52,9 +53,6 @@ export const Route = createFileRoute("/dashboard/farmer/advisor")({
 function Advisor() {
   const crops = useCrops();
   const wilayas = useWilayas();
-  const soil = useQuery({ queryKey: keys.soil(), queryFn: () => api.soil(), retry: false });
-  const soilMissing = soil.error instanceof ApiError && soil.error.status === 404;
-
   const [crop, setCrop] = useState("");
   const [wilaya, setWilaya] = useState("");
   const [stage, setStage] = useState<CropStage | "">("");
@@ -158,17 +156,6 @@ function Advisor() {
                 </Select>
               </div>
 
-              {soilMissing ? (
-                <Notice tone="warning">
-                  {t.advisor.soilMissing}{" "}
-                  <Link to="/dashboard/farmer/soil" className="underline">
-                    {t.advisor.soilLink}
-                  </Link>
-                </Notice>
-              ) : (
-                <Pill tone="positive">{t.advisor.useMySoil}</Pill>
-              )}
-
               <Button
                 type="submit"
                 className="h-12 w-full rounded-full"
@@ -187,12 +174,7 @@ function Advisor() {
           {ask.isPending && <LoadingCards count={3} className="xl:grid-cols-2" />}
 
           {!ask.isPending && advice != null && advice.length === 0 && (
-            <EmptyState
-              icon={Sparkles}
-              title={t.advisor.empty.title}
-              text={t.advisor.empty.text}
-              action={{ label: t.advisor.empty.cta, to: "/dashboard/farmer/catalog" }}
-            />
+            <EmptyState icon={Sparkles} title={t.advisor.empty.title} text={t.advisor.empty.text} />
           )}
 
           {!ask.isPending && advice == null && (
@@ -314,7 +296,7 @@ function AdviceCard({ advice, rank }: { advice: AdviceOut; rank: number }) {
         </Button>
         {product.data && (
           <span className="self-center text-xs text-muted-foreground">
-            {t.catalog.stock} : {formatKg(product.data.stock_kg)}
+            {fields.stock} : {formatKg(product.data.stock_kg)}
           </span>
         )}
       </div>

@@ -23,7 +23,6 @@ import {
   notices,
   passport as passportText,
   supplier,
-  ui,
 } from "@/lib/texts";
 
 const TIMEOUT = 20_000;
@@ -62,7 +61,7 @@ describe("Supplier pages", () => {
     await openPage(ACCOUNTS.supplier, Route.options.component as () => React.ReactNode);
 
     await appear(supplier.home.openListings);
-    expect(screen.getByText(ui.whatToDo)).toBeInTheDocument();
+    expect(screen.getByText(supplier.home.pendingOffers)).toBeInTheDocument();
   }, 30_000);
 
   it("my listings shows a real listing with its status", async () => {
@@ -160,43 +159,21 @@ describe("Company pages", () => {
 });
 
 describe("Buyer pages", () => {
-  it("overview summarises the soil profile", async () => {
+  it("overview carries both sides of the farm, and no soil", async () => {
     const { Route } = await import("@/routes/dashboard/farmer/index");
     await openPage(ACCOUNTS.buyer, Route.options.component as () => React.ReactNode);
 
-    await appear(buyer.home.soilTitle);
+    await appear(supplier.home.openListings);
+    await appear(buyer.home.spent);
+    expect(screen.queryByText(/mon sol/i)).toBeNull();
   }, 30_000);
-
-  it("my soil loads the saved values into the form", async () => {
-    await api.login(ACCOUNTS.buyer, "Demo2026!").then((session) => {
-      setToken(session.access_token);
-      return api.putSoil({ wilaya: "Biskra", ph: 7.7, from_lab_test: true });
-    });
-
-    const { Route } = await import("@/routes/dashboard/farmer/soil");
-    await openPage(ACCOUNTS.buyer, Route.options.component as () => React.ReactNode);
-
-    await appear(buyer.soil.fromLab);
-    await waitFor(
-      () => {
-        expect(screen.getByLabelText(buyer.soil.ph)).toHaveValue(7.7);
-      },
-      { timeout: TIMEOUT },
-    );
-  }, 40_000);
 
   it("the advisor form offers the seeded crops", async () => {
     const { Route } = await import("@/routes/dashboard/farmer/advisor");
     await openPage(ACCOUNTS.buyer, Route.options.component as () => React.ReactNode);
 
     await appear(buyer.advisor.crop);
-  }, 30_000);
-
-  it("the catalogue lists products with their lab status", async () => {
-    const { Route } = await import("@/routes/dashboard/farmer/catalog");
-    await openPage(ACCOUNTS.buyer, Route.options.component as () => React.ReactNode);
-
-    await appear(/Compost/i);
+    expect(screen.queryByRole("link", { name: /sol/i })).toBeNull();
   }, 30_000);
 
   it("the product sheet shows the composition and the lab status", async () => {

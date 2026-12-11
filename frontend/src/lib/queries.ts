@@ -33,7 +33,6 @@ export const keys = {
   product: (id: number) => ["products", id] as const,
   orders: ["orders"] as const,
   myOrders: (params?: unknown) => ["orders", "mine", params ?? null] as const,
-  soil: () => ["soil"] as const,
   impactMe: (params?: unknown) => ["impact", "me", params ?? null] as const,
   impactNational: (params?: unknown) => ["impact", "national", params ?? null] as const,
   impactOffer: (id: number) => ["impact", "offer", id] as const,

@@ -125,14 +125,6 @@ export const irrigationLabels: Record<Irrigation, string> = {
   rainfed: "Pluvial",
 };
 
-export const textureLabels: Record<string, string> = {
-  sandy: "Sableux",
-  loamy: "Limoneux",
-  clay: "Argileux",
-  silty: "Silteux",
-  unknown: "Je ne sais pas",
-};
-
 /** Process types the planner knows. Only composting has seeded target ranges. */
 export const processTypeLabels: Record<string, string> = {
   composting: "Compostage",
@@ -156,15 +148,13 @@ export const notices = {
     "L'IA suggère, le code calcule, le laboratoire confirme. Une photo ne détermine ni la composition chimique, ni l'humidité, ni la sécurité sanitaire.",
   indicative: "Indicatif",
   estimates: "Estimations indicatives.",
-  indicativeLong:
-    "Donnée de référence sans source vérifiée : affichée à titre indicatif (règle 13.10).",
   noDose:
     "Aucune dose d'application n'est fournie : suivez l'étiquette du produit et demandez l'avis d'un agronome.",
+  declarative:
+    "Le mode d'élimination est déclaratif : l'indicateur « déchet détourné » ne le vérifie pas (règle 13.14).",
   labRequired: "Analyse de laboratoire requise",
   labVerified: "Composition vérifiée",
   labPending: "En attente de vérification",
-  declarative:
-    "Le mode d'élimination est déclaratif : l'indicateur « déchet détourné » ne le vérifie pas (règle 13.14).",
 };
 
 // --------------------------------------------------------------------------
@@ -477,8 +467,6 @@ export const ui = {
   allWilayas: "Toutes les wilayas",
   allCategories: "Toutes les catégories",
   allStatuses: "Tous les statuts",
-  allClasses: "Toutes les classes",
-  allCrops: "Toutes les cultures",
   edit: "Modifier",
   none: "Aucun",
   unknown: "Non renseigné",
@@ -489,7 +477,6 @@ export const ui = {
   results: (total: number) => `${total} résultat${total === 1 ? "" : "s"}`,
   errorTitle: "Cette information n'a pas pu être chargée",
   backToSite: "Retour au site",
-  whatToDo: "Que faire maintenant",
   recentActivity: "Activité récente",
 };
 
@@ -580,9 +567,7 @@ export const dash = {
       listings: "Mes annonces",
       offers: "Offres reçues",
       advisor: "Recommandation",
-      catalog: "Catalogue",
       orders: "Mes commandes",
-      soil: "Mon sol",
       impact: "Mon impact",
     },
     company: {
@@ -641,24 +626,6 @@ export const supplier = {
     earnedHint: "Offres acceptées, toutes collectes confondues",
     collections: "Collectes en cours",
     collectionsHint: "Matière vendue qui n'a pas encore été enlevée",
-    nextSteps: {
-      answer: {
-        title: (n: number) =>
-          `${n} offre${n === 1 ? "" : "s"} attend${n === 1 ? "" : "ent"} votre réponse`,
-        text: "Accepter une offre réserve l'annonce et refuse automatiquement les autres.",
-        cta: "Voir les offres",
-      },
-      collection: {
-        title: "Une collecte est en cours",
-        text: "Suivez son avancement : à planifier, planifiée, collectée.",
-        cta: "Suivre la collecte",
-      },
-      allGood: {
-        title: "Tout est à jour",
-        text: "Publiez une nouvelle annonce des que vous avez de la matière disponible.",
-        cta: "Nouvelle annonce",
-      },
-    },
   },
   create: {
     title: "Nouvelle annonce",
@@ -679,7 +646,6 @@ export const supplier = {
       title: "2 · Ce que l'IA a vu",
       category: "Catégorie proposée",
       confidence: "Confiance",
-      condition: "État visible",
       contamination: "Contamination visible",
       pathways: "Voies de valorisation possibles",
       unavailable: "L'IA n'a pas pu analyser la photo",
@@ -1032,59 +998,19 @@ export const company = {
 export const buyer = {
   home: {
     subtitle: "Votre sol, vos recommandations, vos commandes.",
-    soilTitle: "Mon sol",
-    soilEmpty: "Sol non renseigné",
     orders: "Mes commandes",
     ordersHint: "Commandes de fertilisant passées et non livrées",
     spent: "Total commandé",
     spentHint: "Toutes vos commandes, hors annulations",
-    phHint: "Acidité de votre sol, telle que vous l'avez renseignée",
-    omHint: "Matière organique : ce qu'un amendement vient compléter",
-    nextSteps: {
-      soil: {
-        title: "Décrivez votre sol",
-        text: "pH, salinité, matière organique : chaque valeur connue affine la recommandation. Tout est facultatif.",
-        cta: "Mon sol",
-      },
-      advise: {
-        title: "Demandez une recommandation",
-        text: "Choisissez votre culture : vous recevrez un classement expliqué, raisons pour et raisons contre.",
-        cta: "Conseiller",
-      },
-      order: {
-        title: "Commandez votre fertilisant",
-        text: "Le total est toujours recalculé par le serveur, au prix du jour.",
-        cta: "Catalogue",
-      },
-    },
-  },
-  soil: {
-    title: "Mon sol",
-    subtitle: "Toutes les valeurs sont facultatives : renseignez ce que vous connaissez.",
-    wilaya: "Wilaya de la parcelle",
-    ph: "pH",
-    phHint: "Entre 3 et 10.",
-    ec: "Salinité (dS/m)",
-    ecHint: "Conductivité électrique de l'extrait.",
-    om: "Matière organique (%)",
-    texture: "Texture",
-    fromLab: "Ces valeurs viennent d'une analyse de laboratoire",
-    fromLabHint:
-      "Sans analyse, elles sont traitées comme déclaratives et la recommandation le signale.",
-    saved: "Profil de sol enregistré.",
-    lastUpdate: (date: string) => `Dernière mise à jour : ${date}`,
   },
   advisor: {
     title: "Conseiller fertilisant",
-    subtitle: "Un classement expliqué, basé sur votre culture et votre sol.",
+    subtitle: "Un classement expliqué, basé sur votre culture.",
     crop: "Culture",
     cropPlaceholder: "Choisir une culture",
     wilaya: "Wilaya",
     stage: "Stade",
     irrigation: "Irrigation",
-    useMySoil: "Utiliser mon profil de sol",
-    soilMissing: "Aucun profil de sol enregistré.",
-    soilLink: "Renseigner mon sol",
     submit: "Demander une recommandation",
     pending: "Analyse...",
     reasonsFor: "Raisons pour",
@@ -1095,31 +1021,12 @@ export const buyer = {
     details: "Fiche produit",
     empty: {
       title: "Aucune recommandation",
-      text: "Aucun produit ne convient à cette culture pour l'instant. Consultez le catalogue complet.",
-      cta: "Catalogue",
+      text: "Aucun produit ne convient à cette culture pour l'instant. Essayez une autre culture ou revenez plus tard.",
     },
-  },
-  catalog: {
-    title: "Catalogue",
-    subtitle: "Les produits publiés par les entreprises de transformation.",
-    productClass: "Classe",
-    wilaya: "Wilaya",
-    crop: "Culture",
-    maxPrice: "Prix maximum (DZD / kg)",
-    compare: "Comparer",
-    compareTitle: "Comparaison",
-    compareHint: "Sélectionnez 2 ou 3 produits.",
-    compareFull: "Comparaison limitée à 3 produits.",
-    clearCompare: "Vider la comparaison",
-    empty: {
-      title: "Aucun produit trouvé",
-      text: "Modifiez vos filtres : les entreprises publient au fil de leurs lots.",
-    },
-    stock: "Stock",
-    producer: "Producteur",
   },
   product: {
     title: "Fiche produit",
+    subtitle: "Composition, laboratoire et passeport du lot.",
     composition: "Composition",
     lab: "Laboratoire",
     verifiedAt: (date: string) => `Vérifié le ${date}`,
@@ -1147,7 +1054,7 @@ export const buyer = {
     subtitle: "Suivez vos commandes et annulez tant qu'elles ne sont pas confirmées.",
     empty: {
       title: "Aucune commande",
-      text: "Demandez une recommandation, puis commandez le produit qui convient à votre sol.",
+      text: "Demandez une recommandation, puis commandez le produit qui convient à votre culture.",
       cta: "Conseiller",
     },
     cancel: "Annuler",

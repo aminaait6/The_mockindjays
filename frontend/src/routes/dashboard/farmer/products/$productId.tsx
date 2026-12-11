@@ -24,7 +24,7 @@ import { pageHead } from "@/lib/seo";
 import { buyer as t, fields, productClassLabels } from "@/lib/texts";
 
 export const Route = createFileRoute("/dashboard/farmer/products/$productId")({
-  head: () => pageHead(t.product.title, t.catalog.subtitle),
+  head: () => pageHead(t.product.title, t.product.subtitle),
   component: ProductDetail,
 });
 
@@ -41,11 +41,11 @@ export function ProductDetailView({ productId }: { productId: string }) {
   return (
     <DashLayout
       title={query.data?.name ?? t.product.title}
-      subtitle={query.data?.company_name ?? t.catalog.subtitle}
+      subtitle={query.data?.company_name ?? t.product.subtitle}
       actions={
         <Button variant="outline" className="rounded-full" asChild>
-          <Link to="/dashboard/farmer/catalog">
-            <ArrowLeft className="size-4" /> {t.catalog.title}
+          <Link to="/dashboard/farmer/advisor">
+            <ArrowLeft className="size-4" /> {t.advisor.title}
           </Link>
         </Button>
       }
@@ -73,8 +73,8 @@ function Body({ product }: { product: ProductOut }) {
         >
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Field label={fields.price}>{formatPricePerKg(product.price_per_kg_dzd)}</Field>
-            <Field label={t.catalog.stock}>{formatKg(product.stock_kg)}</Field>
-            <Field label={t.catalog.wilaya}>{product.wilaya ?? "—"}</Field>
+            <Field label={fields.stock}>{formatKg(product.stock_kg)}</Field>
+            <Field label={fields.wilaya}>{product.wilaya ?? "—"}</Field>
             <Field label={fields.batch}>
               <span className="font-mono">{product.batch_code}</span>
             </Field>
