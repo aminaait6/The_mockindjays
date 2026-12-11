@@ -203,3 +203,10 @@ Prefixes : `feat(api)` backend · `feat(web)` frontend · `feat(ai)` IA · `fix`
 
 - `docs/GHALLA_SRS_v2.pdf` — la specification (v2.0, edition anglaise). Elle prevaut sur le code.
 - `docs/data-sources.md` — chaque valeur de reference, sa source et son etat de verification.
+- `agent-prototype/` — **prototype de reference** de l'assistant conversationnel (Streamlit +
+  LangChain + sa propre base SQLite), garde pour memoire. Il n'est pas lance par l'application
+  et ne partage ni son code ni ses donnees : l'assistant livre vit dans
+  `backend/app/ai/assistant.py` et `backend/app/routers/assistant.py`, avec les appels de
+  fonction natifs de `google-genai`, sur la vraie base. Ce qui a ete repris du prototype : ses
+  principes (le LLM ne calcule jamais, une suggestion photo est indicative, aucune ecriture sans
+  clic explicite) et la logique de `plan_sourcing`.

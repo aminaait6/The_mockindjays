@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 
+import { Assistant } from "@/components/dash/Assistant";
 import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
 import {
@@ -269,6 +270,10 @@ export function DashLayout({
           </ul>
         </nav>
       </div>
+
+      {/* The assistant rides above every dashboard page; it shows itself only
+          to a farmer or a company, the two roles that have tools. */}
+      <Assistant />
     </div>
   );
 }

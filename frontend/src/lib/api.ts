@@ -15,6 +15,8 @@ import type {
   AdviceOut,
   AdviseIn,
   AiResultOut,
+  AssistantChatOut,
+  AssistantMessage,
   BatchDetailOut,
   BatchOut,
   BatchPlanIn,
@@ -237,6 +239,20 @@ export const api = {
   // 10.3 Waste listings and photo AI
   // ------------------------------------------------------------------------
   /** IA-1. Never throws on an AI failure: the answer carries the fallback. */
+  /**
+   * Ask the assistant (POST /assistant/chat).
+   *
+   * Always multipart, because a farmer can attach a photo to the same turn.
+   * The body carries the conversation and nothing else: the caller is the
+   * JWT's user, so no identifier is ever sent from here.
+   */
+  assistantChat: (messages: AssistantMessage[], image?: File | null) => {
+    const form = new FormData();
+    form.append("messages", JSON.stringify(messages));
+    if (image) form.append("image", image);
+    return request<AssistantChatOut>("/assistant/chat", { method: "POST", form });
+  },
+
   classifyWaste: (image: File) => {
     const form = new FormData();
     form.append("image", image);

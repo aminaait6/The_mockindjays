@@ -29,7 +29,13 @@ from app.ai import impact as impact_engine
 from app.core.enums import UserRole
 from app.db.base import Base
 from app.models.core import Crop, User, WasteCategory
-from app.models.market import EmissionFactor, ImpactRecord, ProcessTarget, ProductionBatch
+from app.models.market import (
+    EmissionFactor,
+    ImpactRecord,
+    ProcessTarget,
+    ProductionBatch,
+    ProductRecipe,
+)
 from app.services import storage
 from tests.conftest import BUYER, COMPANY
 
@@ -1799,6 +1805,13 @@ def test_market_seed_is_idempotent(db_session: Session, monkeypatch) -> None:
     assert len(targets) == len(seed_market.PROCESS_TARGETS)
     assert factors[0].verified is False
     assert targets[0].cn_min == 25.0 and targets[0].moisture_max_pct == 60.0
+
+    # The assistant's recipes: seeded unverified, and only for the categories
+    # this fixture holds, so re-running cannot duplicate a row.
+    recipes = list(db_session.execute(select(ProductRecipe)).scalars())
+    assert {r.product_type for r in recipes} == {"palm_manure_compost"}
+    assert sum(r.share_pct for r in recipes) == 100.0
+    assert all(r.verified is False and r.source for r in recipes)
 
 
 class _NonClosingSession:

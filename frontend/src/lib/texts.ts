@@ -1159,3 +1159,62 @@ export const passport = {
   copyLink: "Copier le lien",
   linkCopied: "Lien copié.",
 };
+
+// --------------------------------------------------------------------------
+// The chat assistant (POST /assistant/chat)
+// --------------------------------------------------------------------------
+export const assistant = {
+  title: `Assistant ${NAME}`,
+  open: "Ouvrir l'assistant",
+  close: "Fermer l'assistant",
+  subtitle: "L'IA recommande, le code calcule, le laboratoire confirme.",
+  placeholder: "Posez votre question...",
+  send: "Envoyer",
+  pending: "L'assistant réfléchit...",
+  you: "Vous",
+  /** The opening line of an empty panel. */
+  greeting:
+    "Bonjour. Je consulte vos données pour répondre : annonces, offres, correspondances et commandes. Je ne calcule rien moi-même.",
+  suggestionsTitle: "Pour commencer",
+  suggestions: {
+    farmer: [
+      "Analyser une photo de résidus",
+      "Quel fertilisant pour mes palmiers ?",
+      "Où en sont mes offres ?",
+    ],
+    company: [
+      "Trouver des palmes à moins de 100 km",
+      "Que dois-je acheter pour 5 t de compost palmes + fumier ?",
+      "Commandes à traiter",
+    ],
+  },
+  photo: {
+    add: "Joindre une photo",
+    attached: (name: string) => `Photo jointe : ${name}`,
+    remove: "Retirer la photo",
+    tooLarge: "Photo trop volumineuse (5 Mo maximum).",
+    wrongType: "Format non pris en charge : JPEG, PNG ou WebP.",
+    sent: "Photo envoyée",
+  },
+  action: {
+    confirm: "Confirmer",
+    cancel: "Annuler",
+    pending: "Envoi...",
+    cancelled: "Action annulée.",
+    offerDone: "Offre envoyée.",
+    orderDone: "Commande enregistrée.",
+    nothingWritten: "Rien n'est enregistré tant que vous n'avez pas confirmé.",
+  },
+  card: {
+    open: "Voir",
+    needed: "Besoin",
+    covered: "Couvert",
+    shortfall: "Manque",
+    purchase: "Achat estimé",
+    transport: "Transport estimé",
+    listings: (n: number) => `${n} annonce${n === 1 ? "" : "s"}`,
+    empty: "Aucun résultat.",
+  },
+  error: "L'assistant n'a pas pu répondre. Réessayez dans un instant.",
+  clear: "Effacer la conversation",
+};

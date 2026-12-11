@@ -24,6 +24,7 @@ from app.db.base import init_db
 from app.services import storage
 from app.routers import (
     admin,
+    assistant,
     auth,
     batches,
     impact,
@@ -129,6 +130,8 @@ app.include_router(orders.router, prefix=settings.API_V1_PREFIX)
 app.include_router(soil.router, prefix=settings.API_V1_PREFIX)
 app.include_router(impact.router, prefix=settings.API_V1_PREFIX)
 app.include_router(passport.router, prefix=settings.API_V1_PREFIX)
+# The chat assistant: its tools call the services above, never the DB directly.
+app.include_router(assistant.router, prefix=settings.API_V1_PREFIX)
 # Administration.
 app.include_router(admin.router, prefix=settings.API_V1_PREFIX)
 

@@ -513,3 +513,46 @@ export type AdminStatsOut = {
   waste_kg: Record<string, number>;
   note: string;
 };
+
+// --------------------------------------------------------------------------
+// Assistant (POST /assistant/chat)
+// --------------------------------------------------------------------------
+export type AssistantRole = "user" | "assistant";
+
+export type AssistantMessage = {
+  role: AssistantRole;
+  content: string;
+};
+
+/** One compact result the panel renders under the reply. */
+export type AssistantCard = {
+  kind: "photo" | "offers" | "products" | "matches" | "recipes" | "sourcing" | "orders";
+  title: string;
+  subtitle: string | null;
+  /** True when the figures rest on unverified reference data (rule 13.10). */
+  indicative: boolean;
+  href: string | null;
+  rows: Record<string, unknown>[];
+  fields: Record<string, unknown>;
+};
+
+/**
+ * An action the assistant prepared but did not perform.
+ *
+ * Nothing is written server-side: the panel shows `summary` with a Confirm
+ * button and posts `payload` to the ordinary endpoint, so the usual
+ * validation and ownership rules all still apply.
+ */
+export type AssistantPendingAction = {
+  type: "create_offer" | "create_order";
+  payload: Record<string, number>;
+  summary: string;
+};
+
+export type AssistantChatOut = {
+  reply: string;
+  cards: AssistantCard[];
+  pending_action: AssistantPendingAction | null;
+  /** Set when the model could not be reached; the reply is then an apology. */
+  unavailable_reason: string | null;
+};
