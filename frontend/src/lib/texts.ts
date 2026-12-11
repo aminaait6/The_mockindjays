@@ -396,6 +396,8 @@ export const ui = {
   allCategories: "Toutes les categories",
   allStatuses: "Tous les statuts",
   allClasses: "Toutes les classes",
+  allCrops: "Toutes les cultures",
+  edit: "Modifier",
   none: "Aucun",
   unknown: "Non renseigne",
   optional: "facultatif",
@@ -1067,6 +1069,9 @@ export const admin = {
     updated: "Etat du PV mis a jour.",
     empty: { title: "Rien a verifier", text: "Aucun produit n'attend de verification." },
     composition: "Composition declaree",
+    passport: "Passeport du lot",
+    noReport:
+      "L'API n'expose aucun lien vers le PDF du PV : il doit etre obtenu aupres de l'entreprise avant de valider. La composition ci-dessus est celle declaree par l'entreprise.",
   },
 };
 
