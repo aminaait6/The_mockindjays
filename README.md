@@ -1,11 +1,15 @@
-# Circuvert
+# GHALLA
 
-**L'agriculture circulaire, de la palme au champ.** Les agriculteurs algeriens vendent leurs dechets
-agricoles (palmes de dattier, grignons d'olive, fumier) au lieu de les bruler ; des entreprises locales
-les transforment en fertilisant organique ; d'autres agriculteurs achetent ce fertilisant avec une
-recommandation IA adaptee a leur culture, leur sol et leur wilaya.
+**De la palme au champ : des dechets agricoles a la richesse agricole.** Les agriculteurs algeriens
+vendent leurs residus (palmes de dattier, grignons d'olive, fumier) au lieu de les bruler ; des
+entreprises locales les transforment en compost et amendements ; d'autres agriculteurs achetent ces
+produits avec une recommandation expliquee, adaptee a leur culture, leur sol et leur wilaya.
 
-Un seul circuit, trois roles, zero dechet perdu.
+Un seul circuit, trois roles, chaque lot tracable : dechet -> ressource -> valeur -> croissance.
+
+> La specification `docs/GHALLA_SRS_v2.pdf` (v2.0) fait foi. En cas de desaccord entre le code et
+> la spec, **c'est la spec qui gagne**. L'ancien nom de travail (Circuvert / AgriLoop DZ) est
+> remplace par GHALLA partout.
 
 ---
 
@@ -40,7 +44,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 Copy-Item .env.example .env      # puis remplir les valeurs quand on les aura
-python -m seed.seed_ref          # wilayas + categories de dechets (optionnel)
+python -m seed.seed_ref          # wilayas + categories de dechets + cultures
 uvicorn app.main:app --reload
 ```
 
@@ -65,6 +69,81 @@ npm install
 Copy-Item .env.example .env.local
 npm run dev
 ```
+
+---
+
+## Conventions d'API (spec section 10.1)
+
+Elles sont implementees une fois dans `backend/app/core/` : les deux devs backend les importent,
+ils ne les reecrivent pas.
+
+| Convention | Regle | Ou |
+| --- | --- | --- |
+| Base URL | `/api/v1` | `settings.API_V1_PREFIX` |
+| Auth | `Authorization: Bearer <token>` | `app/core/deps.py` |
+| Pagination | `?page=1&page_size=20` -> `{items, total, page, page_size}` | `app/core/pagination.py` |
+| Erreurs | **toujours** `{"detail": "message lisible", "code": "MACHINE_CODE"}` | `app/core/errors.py` + handlers dans `app/main.py` |
+| Enums | une seule source pour tous les statuts | `app/core/enums.py` |
+| Quantites | **kg** (`quantity_kg`, `min_qty_kg`, `capacity_kg_month`) | partout |
+| Prix | **DZD par kg** (`price_per_kg_dzd`) | partout |
+| Distances | **km** (`distance_km`, `max_distance_km`) | partout |
+| Dates | ISO 8601 | partout |
+| Donnees de reference | chaque ligne porte `source` + `verified`; `verified: false` => afficher « indicatif » | `docs/data-sources.md` |
+
+Exemples :
+
+```python
+# une liste paginee
+@router.get("/waste", response_model=Page[ListingOut])
+def list_waste(params: PageParams = Depends(), db: Session = Depends(get_db)):
+    return paginate(db, select(WasteListing).order_by(WasteListing.id.desc()), params)
+
+# une erreur metier
+raise ApiError(status.HTTP_409_CONFLICT, "Cette annonce n'est plus ouverte",
+               code="LISTING_NOT_OPEN")
+
+# un statut
+from app.core.enums import ListingStatus, OfferStatus, DisposalMethod
+```
+
+Codes HTTP utilises : 200/201/204, 400, 401, 403, 404, 409 (conflit d'etat), 413/415 (fichier),
+422 (validation), 429, 500.
+
+---
+
+## Etat du backend
+
+**Fait (socle commun, aligne sur la spec v2.0) :**
+
+- `GET /health` -> `{"ok": true}` (aussi expose sous `/api/v1/health`)
+- `POST /auth/register` -> `201 {id, email, role}` ; accepte `wilaya`, `lat`, `lng`, et l'objet
+  `company{name, accepted_categories[], min_qty_kg, max_distance_km, capacity_kg_month}` quand
+  `role=company`. **Un admin ne peut pas s'inscrire** (RF-T1).
+- `POST /auth/login` -> `{access_token, token_type, expires_in, role}`
+- `GET /auth/me` (avec le profil company s'il existe) et `PATCH /auth/me`
+- `GET /categories`, `GET /crops`, `GET /wilayas` (connecte) — l'ancien prefixe `/ref/*` n'existe plus
+- enums, pagination, format d'erreur, modeles `User` / `CompanyProfile` / `Wilaya` /
+  `WasteCategory` / `Crop`, seed de reference (15 wilayas, 8 categories, 5 cultures)
+
+**A ecrire** — un fichier de router par perimetre, deja monte dans `app/main.py` :
+
+| Spec | Endpoints | Fichier |
+| --- | --- | --- |
+| 10.3 | `/ai/classify-waste`, `/waste*` | `app/routers/listings.py` |
+| 10.5 | `/offers*` | `app/routers/offers.py` |
+| 10.6 | `/batches*`, `/products*` | `app/routers/batches.py`, `app/routers/products.py` |
+| 10.6 | `/passport/{slug}` (public) | `app/routers/passport.py` |
+| 10.7 | `/soil`, `/ai/advise-fertilizer`, `/orders*` | `app/routers/orders.py` |
+| 10.4 | `/matches`, `/radar`, `/resources/*` | fichier a creer |
+| 10.8 | `/impact/*` | fichier a creer (`transactions.py` est libre) |
+| 10.9 | `/admin/*` | fichier a creer |
+
+Les tables metier restent a ecrire : voir le `TODO` en tete de `backend/app/models/core.py`,
+puis `app/models/supply.py` (cote dechet) et `app/models/market.py` (cote produit) pour ne jamais
+editer le meme module a deux.
+
+> `app/routers/lab_tests.py` n'a plus d'equivalent dans la v2.0 : le PV de labo est televerse avec
+> `POST /products` et valide par `PATCH /admin/products/{id}/verify-lab`.
 
 ---
 
@@ -95,7 +174,7 @@ git push -u origin m2-frontend
 ## Convention de commits
 
 ```
-feat(api): ajoute POST /api/v1/listings
+feat(api): ajoute POST /api/v1/waste
 feat(web): formulaire d'inscription avec choix du role
 feat(ai): recommandation de fertilisant par culture
 fix: corrige le calcul du ratio C/N
@@ -106,8 +185,17 @@ Prefixes : `feat(api)` backend · `feat(web)` frontend · `feat(ai)` IA · `fix`
 
 ---
 
-## Etat du projet
+## Discipline produit (spec sections 1.2, 6, 7, 13)
 
-Scaffold uniquement : authentification (register / login / me, roles) et donnees de reference
-(wilayas, categories de dechets). Les tables metier restent a ecrire — voir le `TODO` dans
-`backend/app/models/core.py`.
+- **L'IA suggere, le code calcule, le laboratoire confirme.** Tout resultat IA porte un avertissement
+  « suggestion a verifier ».
+- **Aucune donnee de reference sans source.** Sinon elle est marquee `verified: false` et affichee
+  comme indicative (`docs/data-sources.md`).
+- **Pas de dose d'application, jamais de « valide » ou « sans risque »** sans analyse de laboratoire.
+- **Pas de sur-promesse nationale** : GHALLA contribue a la diversification economique et a la
+  gestion durable des ressources ; il ne resout pas la dependance aux hydrocarbures.
+
+## Documentation
+
+- `docs/GHALLA_SRS_v2.pdf` — la specification (v2.0, edition anglaise). Elle prevaut sur le code.
+- `docs/data-sources.md` — chaque valeur de reference, sa source et son etat de verification.

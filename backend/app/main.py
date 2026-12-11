@@ -1,13 +1,24 @@
-"""Circuvert API — FastAPI application entrypoint."""
+"""GHALLA API — FastAPI application entrypoint.
+
+Wires the routers, CORS and the error contract of SRS v2.0 section 10.1: every
+error response, whoever raised it, comes out as
+`{"detail": "readable message", "code": "MACHINE_CODE"}`.
+"""
 
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import settings
+from app.core.errors import ErrorCode, default_code_for_status, error_body
 from app.db.base import init_db
 from app.routers import (
     auth,
@@ -22,6 +33,8 @@ from app.routers import (
     transactions,
 )
 
+logger = logging.getLogger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -32,8 +45,14 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.APP_NAME,
-    description="API de l'agriculture circulaire en Algerie : dechets agricoles -> fertilisant -> champs.",
-    version="0.1.0",
+    description=(
+        "GHALLA — AI-powered circular resource optimization platform for Algeria. "
+        "From agricultural waste to agricultural wealth: waste -> resource -> value -> growth. "
+        "Conventions: quantities in kg, prices in DZD per kg, dates ISO 8601, "
+        "pagination `?page=&page_size=` returning `{items,total,page,page_size}`, "
+        "errors `{detail, code}`."
+    ),
+    version="0.2.0",
     lifespan=lifespan,
 )
 
@@ -45,13 +64,56 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+# --------------------------------------------------------------------------- #
+# Error contract (SRS 10.1): {"detail": ..., "code": ...} on every error.
+# --------------------------------------------------------------------------- #
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    """Any raised HTTPException / ApiError, plus FastAPI's own 404 and 405."""
+    code = getattr(exc, "code", None) or default_code_for_status(exc.status_code)
+    headers = getattr(exc, "headers", None)
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=error_body(exc.detail, code),
+        headers=headers,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    """Body / query validation failures: 422 with a readable `detail`."""
+    messages: list[str] = []
+    for error in exc.errors():
+        location = ".".join(str(part) for part in error.get("loc", ()) if part != "body")
+        message = error.get("msg", "invalid value")
+        messages.append(f"{location}: {message}" if location else message)
+    detail = "; ".join(messages) or "Invalid data"
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content=error_body(detail, ErrorCode.VALIDATION_ERROR),
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Last resort: log the traceback, return a 500 in the agreed shape."""
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content=error_body("Internal server error", ErrorCode.SERVER_ERROR),
+    )
+
+
 app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(ref.router, prefix=settings.API_V1_PREFIX)
-# Supply side: dechets du champ jusqu'a l'usine.
+# Supply side: waste from the field to the factory gate.
 app.include_router(listings.router, prefix=settings.API_V1_PREFIX)
 app.include_router(offers.router, prefix=settings.API_V1_PREFIX)
 app.include_router(transactions.router, prefix=settings.API_V1_PREFIX)
-# Market side: production, qualite, vente du fertilisant.
+# Market side: production, quality, sale of the finished product.
 app.include_router(batches.router, prefix=settings.API_V1_PREFIX)
 app.include_router(lab_tests.router, prefix=settings.API_V1_PREFIX)
 app.include_router(products.router, prefix=settings.API_V1_PREFIX)
@@ -60,11 +122,7 @@ app.include_router(passport.router, prefix=settings.API_V1_PREFIX)
 
 
 @app.get("/health", tags=["system"])
-def health() -> dict[str, object]:
-    """Liveness probe + which database the API is currently talking to."""
-    return {
-        "status": "ok",
-        "app": settings.APP_NAME,
-        "database": "sqlite (local dev)" if settings.is_sqlite else "postgres (supabase)",
-        "ai_configured": bool(settings.GEMINI_API_KEY),
-    }
+@app.get(f"{settings.API_V1_PREFIX}/health", tags=["system"])
+def health() -> dict[str, bool]:
+    """Liveness probe (SRS 10.2). Served at /health and under /api/v1 too."""
+    return {"ok": True}

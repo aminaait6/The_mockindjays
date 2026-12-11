@@ -1,4 +1,4 @@
-# Circuvert backend — Python 3.11+
+# GHALLA backend — Python 3.11+
 fastapi==0.167.0
 uvicorn[standard]==0.56.0
 sqlalchemy==2.1.10

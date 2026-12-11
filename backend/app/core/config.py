@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """All runtime configuration for the Circuvert API.
+    """All runtime configuration for the GHALLA API.
 
     Values come from the process environment or from backend/.env.
     Every field has a safe local default so the team can run the API
@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     )
 
     # --- App ---
-    APP_NAME: str = "Circuvert API"
+    APP_NAME: str = "GHALLA API"
     API_V1_PREFIX: str = "/api/v1"
 
     # --- Database ---
