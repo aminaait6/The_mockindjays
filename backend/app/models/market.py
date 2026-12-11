@@ -8,15 +8,11 @@ Units (SRS 10.1): quantities in kg, prices in DZD per kg, distances in km.
 
 Cross-stream references
 -----------------------
-`waste_listings` and `purchase_offers` belong to the supply stream
-(app/models/supply.py) and do not exist yet. The columns that point at them
-(`batch_inputs.listing_id`, `impact_records.offer_id`) are therefore plain
-integers with the target written in their comment, **not** real
-`ForeignKey("waste_listings.id")` constraints: an unresolvable foreign key
-makes `Base.metadata.create_all()` raise `NoReferencedTableError`, so the whole
-API would refuse to start until those tables land. Turning each one into a real
-constraint is a one-line change per column once they exist — search for
-"TODO(supply)".
+`batch_inputs.listing_id` and `impact_records.offer_id` point at
+`waste_listings` and `purchase_offers`, which the supply stream declares in
+app/models/supply.py. Both are real foreign keys, so every model module must be
+imported before `Base.metadata.create_all()` runs: `app/db/base.py` and the
+test fixtures already do that.
 """
 
 from __future__ import annotations
@@ -126,10 +122,10 @@ class BatchInput(Base):
     category_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("waste_categories.id"), nullable=False, index=True
     )
-    # TODO(supply): make this ForeignKey("waste_listings.id") once the supply
-    # stream creates that table; see the module docstring.
+    #: The listing this material was bought through, or null when the company
+    #: entered it by hand (`manual_entry`, business rule 13.4).
     listing_id: Mapped[int | None] = mapped_column(
-        Integer, nullable=True, index=True, comment="waste_listings.id (supply stream)"
+        Integer, ForeignKey("waste_listings.id"), nullable=True, index=True
     )
     quantity_kg: Mapped[float] = mapped_column(Float, nullable=False)
     moisture_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -318,10 +314,10 @@ class ImpactRecord(Base):
     __tablename__ = "impact_records"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    # TODO(supply): make this ForeignKey("purchase_offers.id") once the supply
-    # stream creates that table; see the module docstring.
+    #: One report per transaction: the unique index makes building it twice a
+    #: no-op rather than a duplicate (business rule 13.11).
     offer_id: Mapped[int] = mapped_column(
-        Integer, unique=True, nullable=False, index=True, comment="purchase_offers.id (supply stream)"
+        Integer, ForeignKey("purchase_offers.id"), unique=True, nullable=False, index=True
     )
     batch_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("production_batches.id"), nullable=True, index=True
