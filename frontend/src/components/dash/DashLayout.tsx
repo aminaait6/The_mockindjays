@@ -55,70 +55,76 @@ type NavItem = { to: string; label: string; icon: ComponentType<{ className?: st
 /** A heading (empty for the first, unlabelled group) and its links. */
 type NavGroup = { title: string; items: NavItem[] };
 
-const navByRole: Record<UserRole, NavGroup[]> = {
-  farmer: [
-    {
-      title: dash.groups.general,
-      items: [{ to: "/dashboard/farmer", label: dash.nav.farmer.home, icon: LayoutDashboard }],
-    },
-    {
-      title: dash.groups.sell,
-      items: [
-        { to: "/dashboard/farmer/new", label: dash.nav.farmer.newListing, icon: PlusCircle },
-        { to: "/dashboard/farmer/listings", label: dash.nav.farmer.listings, icon: Wheat },
-        { to: "/dashboard/farmer/offers", label: dash.nav.farmer.offers, icon: Handshake },
-      ],
-    },
-    {
-      title: dash.groups.buy,
-      items: [
-        { to: "/dashboard/farmer/advisor", label: dash.nav.farmer.advisor, icon: Sprout },
-        { to: "/dashboard/farmer/orders", label: dash.nav.farmer.orders, icon: ShoppingBag },
-      ],
-    },
-    {
-      title: dash.groups.general,
-      items: [{ to: "/dashboard/farmer/impact", label: dash.nav.farmer.impact, icon: Leaf }],
-    },
-  ],
-  company: [
-    {
-      title: dash.groups.general,
-      items: [{ to: "/dashboard/company", label: dash.nav.company.home, icon: LayoutDashboard }],
-    },
-    {
-      title: dash.groups.buyWaste,
-      items: [
-        { to: "/dashboard/company/matches", label: dash.nav.company.matches, icon: Network },
-        { to: "/dashboard/company/offers", label: dash.nav.company.offers, icon: Handshake },
-      ],
-    },
-    {
-      title: dash.groups.sellFertilizer,
-      items: [
-        { to: "/dashboard/company/production", label: dash.nav.company.production, icon: Factory },
-        { to: "/dashboard/company/orders", label: dash.nav.company.orders, icon: ClipboardList },
-      ],
-    },
-    {
-      title: dash.groups.general,
-      items: [{ to: "/dashboard/company/impact", label: dash.nav.company.impact, icon: Leaf }],
-    },
-  ],
-  admin: [
-    {
-      title: dash.groups.general,
-      items: [
-        { to: "/dashboard/admin", label: dash.nav.admin.home, icon: BarChart3 },
-        { to: "/dashboard/admin/users", label: dash.nav.admin.users, icon: Users },
-        { to: "/dashboard/admin/lab", label: dash.nav.admin.lab, icon: FlaskConical },
-      ],
-    },
-  ],
-};
+function navByRole(): Record<UserRole, NavGroup[]> {
+  return {
+    farmer: [
+      {
+        title: dash.groups.general,
+        items: [{ to: "/dashboard/farmer", label: dash.nav.farmer.home, icon: LayoutDashboard }],
+      },
+      {
+        title: dash.groups.sell,
+        items: [
+          { to: "/dashboard/farmer/new", label: dash.nav.farmer.newListing, icon: PlusCircle },
+          { to: "/dashboard/farmer/listings", label: dash.nav.farmer.listings, icon: Wheat },
+          { to: "/dashboard/farmer/offers", label: dash.nav.farmer.offers, icon: Handshake },
+        ],
+      },
+      {
+        title: dash.groups.buy,
+        items: [
+          { to: "/dashboard/farmer/advisor", label: dash.nav.farmer.advisor, icon: Sprout },
+          { to: "/dashboard/farmer/orders", label: dash.nav.farmer.orders, icon: ShoppingBag },
+        ],
+      },
+      {
+        title: dash.groups.general,
+        items: [{ to: "/dashboard/farmer/impact", label: dash.nav.farmer.impact, icon: Leaf }],
+      },
+    ],
+    company: [
+      {
+        title: dash.groups.general,
+        items: [{ to: "/dashboard/company", label: dash.nav.company.home, icon: LayoutDashboard }],
+      },
+      {
+        title: dash.groups.buyWaste,
+        items: [
+          { to: "/dashboard/company/matches", label: dash.nav.company.matches, icon: Network },
+          { to: "/dashboard/company/offers", label: dash.nav.company.offers, icon: Handshake },
+        ],
+      },
+      {
+        title: dash.groups.sellFertilizer,
+        items: [
+          {
+            to: "/dashboard/company/production",
+            label: dash.nav.company.production,
+            icon: Factory,
+          },
+          { to: "/dashboard/company/orders", label: dash.nav.company.orders, icon: ClipboardList },
+        ],
+      },
+      {
+        title: dash.groups.general,
+        items: [{ to: "/dashboard/company/impact", label: dash.nav.company.impact, icon: Leaf }],
+      },
+    ],
+    admin: [
+      {
+        title: dash.groups.general,
+        items: [
+          { to: "/dashboard/admin", label: dash.nav.admin.home, icon: BarChart3 },
+          { to: "/dashboard/admin/users", label: dash.nav.admin.users, icon: Users },
+          { to: "/dashboard/admin/lab", label: dash.nav.admin.lab, icon: FlaskConical },
+        ],
+      },
+    ],
+  };
+}
 
 export function roleNav(role: UserRole | null): NavGroup[] {
-  return role ? navByRole[role] : [];
+  return role ? navByRole()[role] : [];
 }
 
 /**
