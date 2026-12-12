@@ -28,9 +28,10 @@ from sqlalchemy.orm import Session
 
 from app.ai import vision
 from app.ai.matcher import haversine_km
-from app.core.deps import get_current_user, require_role
+from app.core.deps import RequestLang, get_current_user, require_role
 from app.core.enums import DisposalMethod, ListingStatus, UserRole
 from app.core.errors import ApiError, ErrorCode
+from app.core.i18n import DEFAULT_LANG
 from app.core.pagination import Page, PageParams
 from app.db.session import get_db
 from app.models.core import User, WasteCategory
@@ -207,6 +208,7 @@ def _category_or_422(db: Session, category_id: int) -> WasteCategory:
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             f"Identifiant de catégorie de déchet inconnu : {category_id}. Voir GET /categories.",
             code=ErrorCode.UNKNOWN_CATEGORY,
+            en=f"Unknown waste category id: {category_id}. See GET /categories.",
         )
     return category
 
@@ -225,12 +227,14 @@ def _parse_near(near: str | None) -> tuple[float, float] | None:
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             "near doit valoir 'lat,lng', par exemple near=34.85,5.73",
             code=ErrorCode.VALIDATION_ERROR,
+            en="near must be 'lat,lng', for example near=34.85,5.73",
         ) from None
     if not (-90 <= lat <= 90 and -180 <= lng <= 180):
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             "near sort de la plage valide de latitude / longitude",
             code=ErrorCode.VALIDATION_ERROR,
+            en="near is outside the valid latitude / longitude range",
         )
     return lat, lng
 
@@ -243,6 +247,7 @@ async def classify_waste(
     image: UploadFile = File(..., description="Waste photo, 5 MB maximum, JPEG/PNG/WebP"),
     supplier: User = Depends(require_role(UserRole.farmer)),
     db: Session = Depends(get_db),
+    lang: RequestLang = DEFAULT_LANG,
 ) -> AiResultOut:
     """Suggest a category from a photo (RF-F2).
 
@@ -259,15 +264,17 @@ async def classify_waste(
                 status.HTTP_413_CONTENT_TOO_LARGE,
                 f"La photo ne doit pas dépasser {storage.MAX_IMAGE_BYTES // (1024 * 1024)} Mo",
                 code=ErrorCode.FILE_TOO_LARGE,
+                en=f"The photo must not exceed {storage.MAX_IMAGE_BYTES // (1024 * 1024)} MB",
             ) from None
         raise ApiError(
             status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
             "La photo doit être une image JPEG, PNG ou WebP",
             code=ErrorCode.UNSUPPORTED_MEDIA_TYPE,
+            en="The photo must be a JPEG, PNG or WebP image",
         ) from None
 
     codes = list(db.execute(select(WasteCategory.code)).scalars())
-    result = vision.classify_waste(data, image.content_type or "image/jpeg", codes)
+    result = vision.classify_waste(data, image.content_type or "image/jpeg", codes, lang)
     return AiResultOut.model_validate(result)
 
 
@@ -315,11 +322,13 @@ async def publish_listing(
                     status.HTTP_413_CONTENT_TOO_LARGE,
                     f"La photo ne doit pas dépasser {storage.MAX_IMAGE_BYTES // (1024 * 1024)} Mo",
                     code=ErrorCode.FILE_TOO_LARGE,
+                    en=f"The photo must not exceed {storage.MAX_IMAGE_BYTES // (1024 * 1024)} MB",
                 ) from None
             raise ApiError(
                 status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
                 "La photo doit être une image JPEG, PNG ou WebP",
                 code=ErrorCode.UNSUPPORTED_MEDIA_TYPE,
+                en="The photo must be a JPEG, PNG or WebP image",
             ) from None
         object_name = storage.safe_object_name(image.filename, "photo.jpg")
         try:
@@ -334,6 +343,7 @@ async def publish_listing(
                 status.HTTP_500_INTERNAL_SERVER_ERROR,
                 f"Impossible d'enregistrer la photo : {exc}",
                 code=ErrorCode.SERVER_ERROR,
+                en=f"Could not save the photo: {exc}",
             ) from exc
 
     contamination, needs_verification = _verification_flags(
@@ -376,12 +386,14 @@ def _parse_ai_result(raw: str | None) -> dict[str, Any] | None:
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             "ai_result doit être l'objet JSON renvoyé par POST /ai/classify-waste",
             code=ErrorCode.VALIDATION_ERROR,
+            en="ai_result must be the JSON object returned by POST /ai/classify-waste",
         ) from None
     if not isinstance(payload, dict):
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             "ai_result doit être un objet JSON",
             code=ErrorCode.VALIDATION_ERROR,
+            en="ai_result must be a JSON object",
         )
     return payload
 
@@ -527,7 +539,10 @@ def get_listing(
     """One listing, for its owner, any company or an admin."""
     listing = db.get(WasteListing, listing_id)
     if listing is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Annonce introuvable", code=ErrorCode.NOT_FOUND)
+        raise ApiError(
+            status.HTTP_404_NOT_FOUND, "Annonce introuvable", code=ErrorCode.NOT_FOUND,
+            en="Listing not found",
+        )
 
     is_owner = listing.supplier_user_id == current_user.id
     if not (is_owner or current_user.role in (UserRole.company, UserRole.admin)):
@@ -535,6 +550,7 @@ def get_listing(
             status.HTTP_403_FORBIDDEN,
             "Cette annonce appartient à un autre agriculteur",
             code=ErrorCode.FORBIDDEN,
+            en="This listing belongs to another farmer",
         )
 
     category = db.get(WasteCategory, listing.category_id)
@@ -557,18 +573,23 @@ def update_listing(
     """Edit or close an own listing (RF-F3). Refused once reserved."""
     listing = db.get(WasteListing, listing_id)
     if listing is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Annonce introuvable", code=ErrorCode.NOT_FOUND)
+        raise ApiError(
+            status.HTTP_404_NOT_FOUND, "Annonce introuvable", code=ErrorCode.NOT_FOUND,
+            en="Listing not found",
+        )
     if listing.supplier_user_id != supplier.id:
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
             "Cette annonce appartient à un autre agriculteur",
             code=ErrorCode.FORBIDDEN,
+            en="This listing belongs to another farmer",
         )
     if listing.status is not ListingStatus.open:
         raise ApiError(
             status.HTTP_409_CONFLICT,
             f"Une annonce au statut '{listing.status.value}' n'est plus modifiable",
             code=CODE_LISTING_RESERVED,
+            en=f"A listing with status '{listing.status.value}' can no longer be edited",
         )
 
     changes = payload.model_dump(exclude_unset=True)
@@ -579,6 +600,7 @@ def update_listing(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "Seul status='closed' peut être posé ici ; les autres statuts suivent les offres",
                 code=ErrorCode.VALIDATION_ERROR,
+                en="Only status='closed' can be set here; the other statuses follow the offers",
             )
         listing.status = ListingStatus.closed
 

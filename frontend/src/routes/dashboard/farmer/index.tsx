@@ -24,7 +24,7 @@ import { pageHead } from "@/lib/seo";
 import { buyer as b, dash, supplier as t, ui } from "@/lib/texts";
 
 export const Route = createFileRoute("/dashboard/farmer/")({
-  head: () => pageHead(t.home.subtitle, t.home.subtitle),
+  head: () => pageHead(dash.nav.farmer.home),
   component: FarmerHome,
 });
 
@@ -74,7 +74,6 @@ function FarmerHome() {
   return (
     <DashLayout
       title={t.home.title(user?.full_name ?? "")}
-      subtitle={t.home.subtitle}
       actions={
         <Button asChild className="rounded-full">
           <Link to="/dashboard/farmer/new">
@@ -93,27 +92,12 @@ function FarmerHome() {
           <StatCard
             label={t.home.openListings}
             value={String(open.length)}
-            hint={`${formatKg(open.reduce((sum, listing) => sum + listing.quantity_kg, 0))} · ${t.home.openListingsHint}`}
+            hint={formatKg(open.reduce((sum, listing) => sum + listing.quantity_kg, 0))}
             icon={Package}
           />
-          <StatCard
-            label={t.home.pendingOffers}
-            value={String(pending.length)}
-            hint={t.home.pendingOffersHint}
-            icon={Handshake}
-          />
-          <StatCard
-            label={t.home.earned}
-            value={formatDZD(acceptedTotal)}
-            hint={t.home.earnedHint}
-            icon={Coins}
-          />
-          <StatCard
-            label={t.home.collections}
-            value={String(collecting.length)}
-            hint={t.home.collectionsHint}
-            icon={Truck}
-          />
+          <StatCard label={t.home.pendingOffers} value={String(pending.length)} icon={Handshake} />
+          <StatCard label={t.home.earned} value={formatDZD(acceptedTotal)} icon={Coins} />
+          <StatCard label={t.home.collections} value={String(collecting.length)} icon={Truck} />
         </div>
       )}
 
@@ -122,18 +106,8 @@ function FarmerHome() {
         <LoadingStats />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard
-            label={b.orders.title}
-            value={String(openOrders.length)}
-            hint={b.home.ordersHint}
-            icon={ClipboardList}
-          />
-          <StatCard
-            label={b.home.spent}
-            value={formatDZD(spent)}
-            hint={b.home.spentHint}
-            icon={Wallet}
-          />
+          <StatCard label={b.orders.title} value={String(openOrders.length)} icon={ClipboardList} />
+          <StatCard label={b.home.spent} value={formatDZD(spent)} icon={Wallet} />
         </div>
       )}
 
@@ -150,7 +124,6 @@ function FarmerHome() {
             <EmptyState
               icon={Package}
               title={t.listings.empty.title}
-              text={t.listings.empty.text}
               action={{ label: t.listings.empty.cta, to: "/dashboard/farmer/new" }}
             />
           ) : (
@@ -182,7 +155,6 @@ function FarmerHome() {
             <EmptyState
               icon={Handshake}
               title={t.offers.empty.title}
-              text={t.offers.empty.text}
               action={{ label: t.offers.empty.cta, to: "/dashboard/farmer/listings" }}
             />
           ) : (
@@ -219,7 +191,6 @@ function FarmerHome() {
             <EmptyState
               icon={ClipboardList}
               title={b.orders.empty.title}
-              text={b.orders.empty.text}
               action={{ label: b.orders.empty.cta, to: "/dashboard/farmer/advisor" }}
             />
           ) : (

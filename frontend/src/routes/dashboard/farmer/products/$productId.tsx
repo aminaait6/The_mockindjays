@@ -24,7 +24,7 @@ import { pageHead } from "@/lib/seo";
 import { buyer as t, fields, productClassLabels } from "@/lib/texts";
 
 export const Route = createFileRoute("/dashboard/farmer/products/$productId")({
-  head: () => pageHead(t.product.title, t.product.subtitle),
+  head: () => pageHead(t.product.title),
   component: ProductDetail,
 });
 
@@ -41,7 +41,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
   return (
     <DashLayout
       title={query.data?.name ?? t.product.title}
-      subtitle={query.data?.company_name ?? t.product.subtitle}
+      subtitle={query.data?.company_name ?? undefined}
       actions={
         <Button variant="outline" className="rounded-full" asChild>
           <Link to="/dashboard/farmer/advisor">
@@ -120,7 +120,7 @@ function Body({ product }: { product: ProductOut }) {
         </Panel>
       </div>
 
-      <Panel title={t.product.passport} description={t.product.passportHint}>
+      <Panel title={t.product.passport}>
         <Qr value={passportUrl(product.passport_slug)} code={product.batch_code} />
         <Button variant="outline" className="mt-4 w-full rounded-full" asChild>
           <Link to="/passport/$slug" params={{ slug: product.passport_slug }} target="_blank">

@@ -36,8 +36,11 @@ function stubChat(reply: Partial<AssistantChatOut>) {
   });
 }
 
+/** What a route module exposes that this harness needs. */
+type RouteModule = { Route: { options: { component?: unknown } } };
+
 /** Mount a dashboard page, then open the assistant from its floating button. */
-async function openAssistant(email: string, importPage: () => Promise<{ Route: any }>) {
+async function openAssistant(email: string, importPage: () => Promise<RouteModule>) {
   const { Route } = await importPage();
   await openPage(email, Route.options.component as () => React.ReactNode);
   const button = await waitFor(() => screen.getByRole("button", { name: t.open }), {

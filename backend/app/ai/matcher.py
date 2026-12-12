@@ -19,6 +19,8 @@ import datetime as dt
 import math
 from dataclasses import dataclass, field
 
+from app.core.i18n import DEFAULT_LANG, Lang, t
+
 #: Score weights, visible and editable (IA-2). They sum to 1.
 WEIGHTS: dict[str, float] = {
     "type": 0.30,
@@ -44,9 +46,11 @@ MIN_LISTINGS_FOR_ALERT = 2
 
 EARTH_RADIUS_KM = 6371.0
 
-FLAG_POSITION_UNKNOWN = "position inconnue : distance non vérifiée"
-FLAG_NEEDS_VERIFICATION = "classification photo à vérifier"
-FLAG_CONTAMINATION = "contamination visible signalée"
+#: French wording, kept as constants because the tests and the API schema
+#: read them. `app.core.i18n` holds each string and its English twin.
+FLAG_POSITION_UNKNOWN = t(DEFAULT_LANG, "matcher.flag_position_unknown")
+FLAG_NEEDS_VERIFICATION = t(DEFAULT_LANG, "matcher.flag_needs_verification")
+FLAG_CONTAMINATION = t(DEFAULT_LANG, "matcher.flag_contamination")
 
 
 def haversine_km(
@@ -166,28 +170,37 @@ def timing_score(available_from: dt.date | None, today: dt.date | None = None) -
     return round(max(0.0, 1.0 - days / TIMING_HORIZON_DAYS), 2)
 
 
-def explain(match_breakdown: dict[str, float], distance_km: float | None, criteria: CompanyCriteria,
-            available_from: dt.date | None) -> str:
+def explain(
+    match_breakdown: dict[str, float],
+    distance_km: float | None,
+    criteria: CompanyCriteria,
+    available_from: dt.date | None,
+    lang: Lang = DEFAULT_LANG,
+) -> str:
     """Template explanation, built only from the computed components."""
-    parts = ["Catégorie acceptée"]
+    parts = [t(lang, "matcher.category_accepted")]
     if distance_km is None or math.isinf(distance_km):
-        parts.append("distance non vérifiée (position inconnue)")
+        parts.append(t(lang, "matcher.distance_unknown"))
     else:
         horizon = criteria.max_distance_km or DEFAULT_DISTANCE_HORIZON_KM
-        parts.append(
-            "proche de votre site" if distance_km <= horizon / 3 else "dans votre rayon"
-        )
+        near = distance_km <= horizon / 3
+        parts.append(t(lang, "matcher.close" if near else "matcher.in_radius"))
     if criteria.min_qty_kg:
-        parts.append("quantité supérieure à votre minimum")
+        parts.append(t(lang, "matcher.above_minimum"))
     if match_breakdown.get("timing", 1.0) >= 1.0:
-        parts.append("disponible dès maintenant")
+        parts.append(t(lang, "matcher.available_now"))
     elif available_from is not None:
-        parts.append(f"disponible à partir du {available_from.isoformat()}")
+        parts.append(
+            t(lang, "matcher.available_from").format(date=available_from.isoformat())
+        )
     return ", ".join(parts).capitalize() + "."
 
 
 def score_listing(
-    listing: ListingFacts, criteria: CompanyCriteria, today: dt.date | None = None
+    listing: ListingFacts,
+    criteria: CompanyCriteria,
+    today: dt.date | None = None,
+    lang: Lang = DEFAULT_LANG,
 ) -> Match | None:
     """Score one listing, or return None when a hard rule excludes it (CA-4)."""
     if listing.category_code not in criteria.accepted_categories:
@@ -232,7 +245,11 @@ def score_listing(
         ),
         breakdown=breakdown,
         explanation=explain(
-            breakdown, distance if position_known else None, criteria, listing.available_from
+            breakdown,
+            distance if position_known else None,
+            criteria,
+            listing.available_from,
+            lang,
         ),
         flags=flags,
     )
@@ -243,11 +260,12 @@ def rank_matches(
     criteria: CompanyCriteria,
     limit: int = 20,
     today: dt.date | None = None,
+    lang: Lang = DEFAULT_LANG,
 ) -> list[Match]:
     """Score every listing and return the best ones, highest score first."""
     matches = [
         match
-        for match in (score_listing(listing, criteria, today) for listing in listings)
+        for match in (score_listing(listing, criteria, today, lang) for listing in listings)
         if match is not None
     ]
     matches.sort(key=lambda m: (-m.score, m.distance_km if m.distance_km is not None else math.inf,
@@ -315,15 +333,19 @@ def cluster_alerts(
     clusters: list[Cluster],
     radius_km: float = DEFAULT_RADAR_RADIUS_KM,
     min_listings: int = MIN_LISTINGS_FOR_ALERT,
+    lang: Lang = DEFAULT_LANG,
 ) -> list[str]:
     """Shared-collection opportunities, as sentences built from the clusters."""
     alerts: list[str] = []
     for cluster in clusters:
         if len(cluster.listing_ids) >= min_listings:
             alerts.append(
-                f"Collecte groupée possible : {len(cluster.listing_ids)} annonces de "
-                f"{cluster.category} totalisant {cluster.total_kg:g} kg dans un rayon de "
-                f"{radius_km:g} km."
+                t(lang, "matcher.cluster").format(
+                    count=len(cluster.listing_ids),
+                    category=cluster.category,
+                    total=cluster.total_kg,
+                    radius=radius_km,
+                )
             )
     return alerts
 

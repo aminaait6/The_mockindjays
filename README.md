@@ -93,6 +93,7 @@ ils ne les reecrivent pas.
 | Distances | **km** (`distance_km`, `max_distance_km`) | partout |
 | Dates | ISO 8601 | partout |
 | Donnees de reference | chaque ligne porte `source` + `verified`; `verified: false` => afficher « indicatif » | `docs/data-sources.md` |
+| Langue | `Accept-Language` : `fr` par defaut, `en` supporte; tout autre entete repond en francais | `app/core/i18n.py` |
 
 Exemples :
 
@@ -102,9 +103,17 @@ Exemples :
 def list_waste(params: PageParams = Depends(), db: Session = Depends(get_db)):
     return paginate(db, select(WasteListing).order_by(WasteListing.id.desc()), params)
 
-# une erreur metier
+# une erreur metier : le message est ecrit en francais, `en=` est sa traduction
 raise ApiError(status.HTTP_409_CONFLICT, "Cette annonce n'est plus ouverte",
-               code="LISTING_NOT_OPEN")
+               code="LISTING_NOT_OPEN", en="This listing is no longer open")
+
+# une chaine lue par un utilisateur, dans la langue de la requete
+from app.core.deps import RequestLang
+from app.core.i18n import t
+
+@router.get("/exemple")
+def exemple(lang: RequestLang = "fr"):
+    return {"disclaimer": t(lang, "matches.disclaimer")}
 
 # un statut
 from app.core.enums import ListingStatus, OfferStatus, DisposalMethod
@@ -198,6 +207,11 @@ Prefixes : `feat(api)` backend · `feat(web)` frontend · `feat(ai)` IA · `fix`
 - **Pas de dose d'application, jamais de « valide » ou « sans risque »** sans analyse de laboratoire.
 - **Pas de sur-promesse nationale** : GHALLA contribue a la diversification economique et a la
   gestion durable des ressources ; il ne resout pas la dependance aux hydrocarbures.
+- **Textes courts.** Un titre, un libelle, un bouton, une ligne d'etat vide. Pas de paragraphe
+  explicatif, pas de sous-titre decoratif.
+- **Deux langues, une seule forme.** Le francais est la reference, l'anglais sa traduction :
+  `frontend/src/lib/i18n/fr.ts` et `en.ts` ont exactement la meme forme, et TypeScript echoue si
+  une cle manque dans `en.ts`. Les pages importent tout depuis `frontend/src/lib/texts.ts`.
 
 ## Documentation
 

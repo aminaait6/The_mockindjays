@@ -19,9 +19,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.ai import planner
-from app.core.deps import require_role
+from app.core.deps import RequestLang, require_role
 from app.core.enums import BATCH_TRANSITIONS, BatchStatus, UserRole
 from app.core.errors import ApiError, ErrorCode
+from app.core.i18n import DEFAULT_LANG, Lang, t, translate_stored
 from app.core.pagination import Page, PageParams, paginate
 from app.core.enums import OfferStatus
 from app.db.session import get_db
@@ -75,6 +76,9 @@ def _load_categories(db: Session, category_ids: list[int]) -> dict[int, WasteCat
             + ", ".join(str(cid) for cid in missing)
             + ". Voir GET /categories.",
             code=ErrorCode.UNKNOWN_CATEGORY,
+            en="Unknown waste category id(s): "
+            + ", ".join(str(cid) for cid in missing)
+            + ". See GET /categories.",
         )
     return found
 
@@ -150,6 +154,7 @@ def _assert_listing_purchased(db: Session, listing_id: int, company_user_id) -> 
             status.HTTP_404_NOT_FOUND,
             f"Annonce {listing_id} introuvable",
             code=ErrorCode.NOT_FOUND,
+            en=f"Listing {listing_id} not found",
         )
 
     accepted = db.execute(
@@ -164,6 +169,7 @@ def _assert_listing_purchased(db: Session, listing_id: int, company_user_id) -> 
             status.HTTP_409_CONFLICT,
             f"L'annonce {listing_id} n'a aucune offre acceptée de cette entreprise",
             code=CODE_LISTING_NOT_PURCHASED,
+            en=f"Listing {listing_id} has no accepted offer from this company",
         )
     return listing
 
@@ -194,7 +200,13 @@ def next_batch_code(db: Session, year: int | None = None) -> str:
 # --------------------------------------------------------------------------- #
 # Serialisation
 # --------------------------------------------------------------------------- #
-def _batch_out(batch: ProductionBatch) -> dict:
+def _batch_out(batch: ProductionBatch, lang: Lang = DEFAULT_LANG) -> dict:
+    """One batch as JSON.
+
+    The warnings were computed in French when the batch was created and
+    written to the row, so they are translated here rather than recomputed:
+    the mix they describe is the one that was saved.
+    """
     return {
         "id": batch.id,
         "batch_code": batch.batch_code,
@@ -202,7 +214,7 @@ def _batch_out(batch: ProductionBatch) -> dict:
         "status": batch.status,
         "cn": batch.cn,
         "moisture_pct": batch.moisture_pct,
-        "warnings": batch.warnings or [],
+        "warnings": [translate_stored(lang, line) for line in (batch.warnings or [])],
         "suggestions": batch.suggestions or [],
         "assumptions": batch.assumptions or [],
         "targets": batch.targets,
@@ -210,11 +222,13 @@ def _batch_out(batch: ProductionBatch) -> dict:
         "total_quantity_kg": round(sum(item.quantity_kg for item in batch.inputs), 2),
         "created_at": batch.created_at,
         "completed_at": batch.completed_at,
-        "disclaimer": planner.DISCLAIMER,
+        "disclaimer": t(lang, "planner.disclaimer"),
     }
 
 
-def _batch_detail_out(batch: ProductionBatch, db: Session) -> BatchDetailOut:
+def _batch_detail_out(
+    batch: ProductionBatch, db: Session, lang: Lang = DEFAULT_LANG
+) -> BatchDetailOut:
     codes = dict(
         db.execute(
             select(WasteCategory.id, WasteCategory.code).where(
@@ -222,7 +236,7 @@ def _batch_detail_out(batch: ProductionBatch, db: Session) -> BatchDetailOut:
             )
         ).all()
     )
-    payload = _batch_out(batch)
+    payload = _batch_out(batch, lang)
     payload["inputs"] = [
         {
             "id": item.id,
@@ -246,12 +260,16 @@ def _batch_detail_out(batch: ProductionBatch, db: Session) -> BatchDetailOut:
 def _owned_batch(db: Session, batch_id: int, company: User) -> ProductionBatch:
     batch = db.get(ProductionBatch, batch_id)
     if batch is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Lot introuvable", code=ErrorCode.NOT_FOUND)
+        raise ApiError(
+            status.HTTP_404_NOT_FOUND, "Lot introuvable", code=ErrorCode.NOT_FOUND,
+            en="Batch not found",
+        )
     if batch.company_user_id != company.id:
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
             "Ce lot appartient à une autre entreprise",
             code=ErrorCode.FORBIDDEN,
+            en="This batch belongs to another company",
         )
     return batch
 
@@ -264,6 +282,7 @@ def plan_batch(
     payload: BatchPlanIn,
     company: User = Depends(require_role(UserRole.company)),
     db: Session = Depends(get_db),
+    lang: RequestLang = DEFAULT_LANG,
 ) -> BatchPlanOut:
     """Simulate a mix before creating a batch (RF-E6, IA-3). Nothing is saved."""
     categories = _load_categories(db, [item.category_id for item in payload.inputs])
@@ -280,6 +299,7 @@ def plan_batch(
         mix,
         targets=_load_targets(db, payload.process_type, payload.targets),
         additives=_additives(db),
+        lang=lang,
     )
     return BatchPlanOut(
         cn=result.cn,
@@ -289,7 +309,7 @@ def plan_batch(
         assumptions=result.assumptions,
         blocked=result.blocked,
         targets=result.targets,
-        disclaimer=result.disclaimer,
+        disclaimer=t(lang, "planner.disclaimer"),
     )
 
 
@@ -298,6 +318,7 @@ def create_batch(
     payload: BatchCreateIn,
     company: User = Depends(require_role(UserRole.company)),
     db: Session = Depends(get_db),
+    lang: RequestLang = DEFAULT_LANG,
 ) -> BatchDetailOut:
     """Create a batch with its saved calculation and a generated batch code."""
     categories = _load_categories(db, [item.category_id for item in payload.inputs])
@@ -373,6 +394,7 @@ def create_batch(
                     status.HTTP_409_CONFLICT,
                     "Impossible d'attribuer un code de lot, veuillez réessayer",
                     code=ErrorCode.CONFLICT,
+                    en="Could not assign a batch code, please try again",
                 ) from None
 
     db.refresh(batch)
@@ -383,7 +405,7 @@ def create_batch(
     for listing_id in purchased:
         _build_impact_for_listing(db, listing_id, company.id)
 
-    return _batch_detail_out(batch, db)
+    return _batch_detail_out(batch, db, lang)
 
 
 def _build_impact_for_listing(db: Session, listing_id: int, company_user_id) -> None:
@@ -408,6 +430,7 @@ def _build_impact_for_listing(db: Session, listing_id: int, company_user_id) -> 
 @router.get("", response_model=Page[BatchOut])
 def list_batches(
     params: PageParams = Depends(),
+    lang: RequestLang = DEFAULT_LANG,
     batch_status: BatchStatus | None = Query(default=None, alias="status"),
     company: User = Depends(require_role(UserRole.company)),
     db: Session = Depends(get_db),
@@ -417,7 +440,7 @@ def list_batches(
     if batch_status is not None:
         stmt = stmt.where(ProductionBatch.status == batch_status)
     page = paginate(db, stmt.order_by(ProductionBatch.id.desc()), params)
-    page.items = [BatchOut.model_validate(_batch_out(batch)) for batch in page.items]
+    page.items = [BatchOut.model_validate(_batch_out(batch, lang)) for batch in page.items]
     return page
 
 
@@ -426,9 +449,10 @@ def get_batch(
     batch_id: int,
     company: User = Depends(require_role(UserRole.company)),
     db: Session = Depends(get_db),
+    lang: RequestLang = DEFAULT_LANG,
 ) -> BatchDetailOut:
     """One batch with its inputs and its transformation log."""
-    return _batch_detail_out(_owned_batch(db, batch_id, company), db)
+    return _batch_detail_out(_owned_batch(db, batch_id, company), db, lang)
 
 
 @router.post(
@@ -455,6 +479,7 @@ def set_batch_status(
     payload: BatchStatusIn,
     company: User = Depends(require_role(UserRole.company)),
     db: Session = Depends(get_db),
+    lang: RequestLang = DEFAULT_LANG,
 ) -> BatchDetailOut:
     """Advance a batch: planned -> in_progress -> completed, never backwards."""
     batch = _owned_batch(db, batch_id, company)
@@ -465,6 +490,7 @@ def set_batch_status(
             status.HTTP_409_CONFLICT,
             f"Un lot au statut '{batch.status.value}' ne peut passer qu'a : {allowed_text}",
             code=CODE_INVALID_TRANSITION,
+            en=f"A batch with status '{batch.status.value}' can only move to: {allowed_text}",
         )
 
     batch.status = payload.status
@@ -475,4 +501,4 @@ def set_batch_status(
         batch.completed_at = now
     db.commit()
     db.refresh(batch)
-    return _batch_detail_out(batch, db)
+    return _batch_detail_out(batch, db, lang)

@@ -59,7 +59,7 @@ type Row = {
 const PROCESS_TYPES = ["composting", "vermicomposting", "drying"];
 
 export const Route = createFileRoute("/dashboard/company/production")({
-  head: () => pageHead(t.production.title, t.production.subtitle),
+  head: () => pageHead(t.production.title),
   component: Production,
 });
 
@@ -185,7 +185,7 @@ function Production() {
   const totalKg = validRows.reduce((sum, row) => sum + Number(row.quantityKg), 0);
 
   return (
-    <DashLayout title={t.production.title} subtitle={t.production.subtitle}>
+    <DashLayout title={t.production.title}>
       <Tabs defaultValue="batches">
         <TabsList className="mb-6">
           <TabsTrigger value="batches">{t.production.tabBatches}</TabsTrigger>
@@ -195,11 +195,7 @@ function Production() {
         <TabsContent value="batches">
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="space-y-6">
-              <Panel
-                title={t.production.plannerTitle}
-                description={t.production.plannerSubtitle}
-                action={<IndicativeBadge />}
-              >
+              <Panel title={t.production.plannerTitle} action={<IndicativeBadge />}>
                 <div className="space-y-2">
                   <Label htmlFor="process">{t.production.processType}</Label>
                   <Select
@@ -371,12 +367,6 @@ function Production() {
                           />
                           {t.production.contamination}
                         </label>
-
-                        {row.listingId == null && (
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {t.production.manualHint}
-                          </p>
-                        )}
                       </li>
                     ))}
                   </ul>
@@ -416,13 +406,7 @@ function Production() {
                 refetch={() => void batches.refetch()}
                 loading={<LoadingRows rows={3} />}
                 isEmpty={(batches.data?.items.length ?? 0) === 0}
-                empty={
-                  <EmptyState
-                    icon={Factory}
-                    title={t.production.batchesEmpty.title}
-                    text={t.production.batchesEmpty.text}
-                  />
-                }
+                empty={<EmptyState icon={Factory} title={t.production.batchesEmpty.title} />}
               >
                 <ul className="space-y-3">
                   {(batches.data?.items ?? []).map((batch) => (

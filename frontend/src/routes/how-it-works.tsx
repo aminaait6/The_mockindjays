@@ -9,7 +9,7 @@ import { pageHead } from "@/lib/seo";
 import { howItWorks, site } from "@/lib/texts";
 
 export const Route = createFileRoute("/how-it-works")({
-  head: () => pageHead(howItWorks.title, howItWorks.text),
+  head: () => pageHead(howItWorks.title),
   component: Page,
 });
 
@@ -18,7 +18,7 @@ const roleIcons = { supplier: Wheat, company: Factory, buyer: Sprout } as const;
 function Page() {
   return (
     <SiteLayout>
-      <PageHeader eyebrow={howItWorks.eyebrow} title={howItWorks.title} text={howItWorks.text} />
+      <PageHeader eyebrow={howItWorks.eyebrow} title={howItWorks.title} />
 
       <section className="mx-auto max-w-4xl px-6 py-20">
         <ol className="relative space-y-8 border-l border-border pl-8">
@@ -45,18 +45,13 @@ function Page() {
       </section>
 
       <section className="bg-flax-gradient px-6 py-24">
-        <SectionTitle
-          eyebrow={site.roles.eyebrow}
-          title={site.roles.title}
-          text={site.roles.text}
-        />
+        <SectionTitle eyebrow={site.roles.eyebrow} title={site.roles.title} />
         <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-3">
           {site.roles.items.map((item) => (
             <RoleCard
               key={item.role}
               role={item.role}
               title={item.title}
-              text={item.text}
               icon={roleIcons[item.role as keyof typeof roleIcons] ?? Sprout}
             />
           ))}

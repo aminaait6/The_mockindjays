@@ -44,6 +44,7 @@ def register(payload: UserRegister, db: Session = Depends(get_db)) -> Registered
             status.HTTP_409_CONFLICT,
             "Un compte existe déjà avec cette adresse e-mail",
             code=ErrorCode.EMAIL_EXISTS,
+            en="An account already exists with this email address",
         )
 
     if payload.role is UserRole.company and payload.company is None:
@@ -53,6 +54,9 @@ def register(payload: UserRegister, db: Session = Depends(get_db)) -> Registered
             "nom juridique. Les criteres d'approvisionnement sont facultatifs ici : "
             "ils se renseignent ensuite avec PATCH /auth/me/company.",
             code=ErrorCode.COMPANY_PROFILE_REQUIRED,
+            en="A company account needs the 'company' object with at least its "
+               "registered name. The sourcing criteria are optional here: they are set "
+               "afterwards with PATCH /auth/me/company.",
         )
     if payload.role is not UserRole.company and payload.company is not None:
         raise ApiError(
@@ -60,6 +64,8 @@ def register(payload: UserRegister, db: Session = Depends(get_db)) -> Registered
             "L'objet 'company' n'est accepté que pour role=company, "
             f"pas pour role={payload.role.value}",
             code=ErrorCode.COMPANY_PROFILE_NOT_ALLOWED,
+            en="The 'company' object is only accepted for role=company, "
+               f"not for role={payload.role.value}",
         )
 
     wilaya = resolve_wilaya(db, payload.wilaya)
@@ -103,12 +109,14 @@ def login(payload: UserLogin, db: Session = Depends(get_db)) -> TokenResponse:
             status.HTTP_401_UNAUTHORIZED,
             "Adresse e-mail ou mot de passe incorrect",
             code=ErrorCode.INVALID_CREDENTIALS,
+            en="Wrong email address or password",
         )
     if not user.is_active:
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
             "Ce compte est suspendu",
             code=ErrorCode.ACCOUNT_SUSPENDED,
+            en="This account is suspended",
         )
 
     token = create_access_token(subject=str(user.id), role=user.role.value)

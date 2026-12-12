@@ -35,7 +35,7 @@ import { admin as t, roleLabels, ui } from "@/lib/texts";
 const ROLES: UserRole[] = ["farmer", "company", "admin"];
 
 export const Route = createFileRoute("/dashboard/admin/users")({
-  head: () => pageHead(t.users.title, t.users.subtitle),
+  head: () => pageHead(t.users.title),
   component: AdminUsers,
 });
 
@@ -59,7 +59,7 @@ function AdminUsers() {
   });
 
   return (
-    <DashLayout title={t.users.title} subtitle={t.users.subtitle}>
+    <DashLayout title={t.users.title}>
       <Panel title={ui.filters}>
         <div className="grid gap-4 md:grid-cols-3">
           <div className="relative md:col-span-1">

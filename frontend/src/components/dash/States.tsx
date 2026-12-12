@@ -65,7 +65,8 @@ export function EmptyState({
 }: {
   icon?: ComponentType<{ className?: string }> | undefined;
   title: string;
-  text: string;
+  /** Optional: most empty states say enough with a title and an action. */
+  text?: string | undefined;
   /** Either a link to the next step, or a button the caller renders. */
   action?: { label: string; to?: string; onClick?: () => void } | ReactNode;
 }) {
@@ -92,7 +93,7 @@ export function EmptyState({
         </span>
       )}
       <h3 className="mt-4 font-display text-lg font-semibold text-foreground">{title}</h3>
-      <p className="mt-2 max-w-md text-sm text-muted-foreground">{text}</p>
+      {text ? <p className="mt-2 max-w-md text-sm text-muted-foreground">{text}</p> : null}
       {button}
     </div>
   );

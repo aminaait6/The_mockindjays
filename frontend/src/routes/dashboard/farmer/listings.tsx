@@ -49,7 +49,7 @@ import {
 const STATUSES: ListingStatus[] = ["open", "reserved", "collected", "closed"];
 
 export const Route = createFileRoute("/dashboard/farmer/listings")({
-  head: () => pageHead(t.listings.title, t.listings.subtitle),
+  head: () => pageHead(t.listings.title),
   component: MyListings,
 });
 
@@ -70,7 +70,6 @@ function MyListings() {
   return (
     <DashLayout
       title={t.listings.title}
-      subtitle={t.listings.subtitle}
       actions={
         <Select
           value={status}
@@ -103,7 +102,6 @@ function MyListings() {
           <EmptyState
             icon={Package}
             title={t.listings.empty.title}
-            text={t.listings.empty.text}
             action={{ label: t.listings.empty.cta, to: "/dashboard/farmer/new" }}
           />
         }

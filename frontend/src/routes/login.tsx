@@ -19,7 +19,7 @@ export const Route = createFileRoute("/login")({
     const redirect = search["redirect"];
     return typeof redirect === "string" && redirect ? { redirect } : {};
   },
-  head: () => pageHead(t.login.title, t.login.text),
+  head: () => pageHead(t.login.title),
   component: Login,
 });
 
@@ -40,7 +40,7 @@ function Login() {
   });
 
   return (
-    <AuthShell title={t.login.title} text={t.login.text}>
+    <AuthShell title={t.login.title}>
       <form
         className="space-y-4"
         onSubmit={(event) => {

@@ -52,6 +52,7 @@ def resolve_wilaya(db: Session, value: str | int | None) -> Wilaya | None:
         status.HTTP_422_UNPROCESSABLE_CONTENT,
         f"Wilaya inconnue : {text}. Utilisez un nom ou un code de GET /wilayas.",
         code=ErrorCode.UNKNOWN_WILAYA,
+        en=f"Unknown wilaya: {text}. Use a name or a code from GET /wilayas.",
     )
 
 
@@ -72,6 +73,7 @@ def validate_category_codes(db: Session, codes: list[str]) -> list[str]:
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             f"Code(s) de catégorie de déchet inconnu(s) : {', '.join(missing)}. Voir GET /categories.",
             code=ErrorCode.UNKNOWN_CATEGORY,
+            en=f"Unknown waste category code(s): {', '.join(missing)}. See GET /categories.",
         )
     return codes
 
@@ -90,5 +92,6 @@ def get_crop_or_422(db: Session, code: str) -> Crop:
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             f"Code de culture inconnu : {code}. Voir GET /crops.",
             code=ErrorCode.UNKNOWN_CROP,
+            en=f"Unknown crop code: {code}. See GET /crops.",
         )
     return crop

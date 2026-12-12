@@ -26,7 +26,7 @@ import { pageHead } from "@/lib/seo";
 import { site } from "@/lib/texts";
 
 export const Route = createFileRoute("/")({
-  head: () => pageHead(site.hero.title, site.hero.text),
+  head: () => pageHead(site.hero.title),
   component: Index,
 });
 
@@ -71,9 +71,6 @@ function Index() {
             <h1 className="mt-6 max-w-3xl text-4xl font-semibold leading-[1.1] text-primary-foreground sm:text-5xl md:text-6xl lg:text-7xl">
               {site.hero.title}
             </h1>
-            <p className="mt-6 max-w-xl text-base text-primary-foreground/85 md:text-lg">
-              {site.hero.text}
-            </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Button
                 asChild
@@ -104,14 +101,12 @@ function Index() {
       <section>
         <div className="mx-auto max-w-7xl px-4 py-16 md:px-8 md:py-20">
           <h2 className="text-3xl font-semibold md:text-4xl">{site.loop.title}</h2>
-          <p className="mt-3 max-w-2xl text-muted-foreground">{site.loop.text}</p>
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {site.loop.steps.map((step, index) => (
               <ActorCard
                 key={step.title}
                 index={index + 1}
                 title={step.title}
-                text={step.text}
                 image={landing.steps[index] ?? landing.steps[0]!}
                 icon={actorIcons[index] ?? Wheat}
               />
@@ -204,7 +199,6 @@ function Index() {
             <h2 className="max-w-2xl text-3xl font-semibold leading-tight text-primary-foreground md:text-5xl">
               {site.cta.title}
             </h2>
-            <p className="mt-4 max-w-lg text-primary-foreground/85">{site.cta.text}</p>
             <Button
               asChild
               className="mt-8 h-12 rounded-full bg-flax px-8 text-bistre hover:bg-flax/90"

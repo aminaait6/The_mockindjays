@@ -9,14 +9,14 @@ import { pageHead } from "@/lib/seo";
 import { about, site } from "@/lib/texts";
 
 export const Route = createFileRoute("/about")({
-  head: () => pageHead(about.title, about.text),
+  head: () => pageHead(about.title),
   component: Page,
 });
 
 function Page() {
   return (
     <SiteLayout>
-      <PageHeader eyebrow={about.eyebrow} title={about.title} text={about.text} />
+      <PageHeader eyebrow={about.eyebrow} title={about.title} />
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-20 md:grid-cols-2">
         <img
           src={images.olive}
@@ -31,7 +31,6 @@ function Page() {
             {about.values.map((value) => (
               <div key={value.title} className="rounded-2xl bg-muted p-4">
                 <p className="font-semibold">{value.title}</p>
-                <p className="text-sm text-muted-foreground">{value.text}</p>
               </div>
             ))}
           </div>

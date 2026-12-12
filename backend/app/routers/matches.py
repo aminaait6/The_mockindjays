@@ -18,9 +18,10 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.ai import matcher
-from app.core.deps import get_current_user, require_role
+from app.core.deps import RequestLang, get_current_user, require_role
 from app.core.enums import ListingStatus, UserRole
 from app.core.errors import ApiError, ErrorCode
+from app.core.i18n import DEFAULT_LANG, t
 from app.db.session import get_db
 from app.models.core import CompanyProfile, User, WasteCategory, Wilaya
 from app.models.supply import WasteListing
@@ -30,10 +31,7 @@ router = APIRouter(tags=["matching"])
 CODE_PROFILE_INCOMPLETE = "COMPANY_CRITERIA_MISSING"
 
 #: A matcher explanation is a template, never a model sentence.
-DISCLAIMER = (
-    "Classement indicatif. Les critères et les poids du calcul sont affichés "
-    "et modifiables."
-)
+DISCLAIMER = t(DEFAULT_LANG, "matches.disclaimer")
 
 
 # --------------------------------------------------------------------------- #
@@ -120,6 +118,8 @@ def _criteria(db: Session, company: User) -> matcher.CompanyCriteria:
             "Aucun profil d'entreprise : renseignez accepted_categories, min_qty_kg et "
             "max_distance_km avec PATCH /auth/me/company",
             code=ErrorCode.COMPANY_PROFILE_MISSING,
+            en="No company profile: set accepted_categories, min_qty_kg and max_distance_km "
+               "with PATCH /auth/me/company",
         )
     categories = tuple(profile.accepted_categories or ())
     if not categories:
@@ -127,6 +127,7 @@ def _criteria(db: Session, company: User) -> matcher.CompanyCriteria:
             status.HTTP_409_CONFLICT,
             "Votre profil n'accepte aucune catégorie de déchet : aucune correspondance possible",
             code=CODE_PROFILE_INCOMPLETE,
+            en="Your profile accepts no waste category, so no match is possible",
         )
     return matcher.CompanyCriteria(
         accepted_categories=categories,
@@ -175,6 +176,7 @@ def get_matches(
     category: str | None = Query(default=None, description="Restrict to one category code"),
     company: User = Depends(require_role(UserRole.company)),
     db: Session = Depends(get_db),
+    lang: RequestLang = DEFAULT_LANG,
 ) -> MatchesOut:
     """Listings ranked for this company (RF-E3).
 
@@ -187,7 +189,7 @@ def get_matches(
     wanted = [category] if category else list(criteria.accepted_categories)
     listings = _open_listings(db, wanted)
     # A company's own listings cannot happen (roles differ), so no filter needed.
-    matches = matcher.rank_matches(listings, criteria, limit=limit)
+    matches = matcher.rank_matches(listings, criteria, limit=limit, lang=lang)
 
     return MatchesOut(
         items=[
@@ -214,6 +216,7 @@ def get_matches(
             position_known=criteria.lat is not None and criteria.lng is not None,
         ),
         parameters=matcher.parameters(),
+        disclaimer=t(lang, "matches.disclaimer"),
     )
 
 
@@ -226,6 +229,7 @@ def get_radar(
     category: str | None = Query(default=None, description="Restrict to one category code"),
     current_user: User = Depends(require_role(UserRole.company, UserRole.admin)),
     db: Session = Depends(get_db),
+    lang: RequestLang = DEFAULT_LANG,
 ) -> RadarOut:
     """Nearby open listings grouped into collection opportunities (RF-E7).
 
@@ -246,7 +250,7 @@ def get_radar(
             )
             for cluster in clusters
         ],
-        alerts=matcher.cluster_alerts(clusters, radius_km),
+        alerts=matcher.cluster_alerts(clusters, radius_km, lang=lang),
         parameters=matcher.parameters(radius_km),
     )
 

@@ -181,7 +181,6 @@ function Panel({ role }: { role: UserRole }) {
           </span>
           {t.title}
         </SheetTitle>
-        <p className="text-xs text-muted-foreground">{t.subtitle}</p>
       </SheetHeader>
 
       <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">

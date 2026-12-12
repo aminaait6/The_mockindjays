@@ -32,7 +32,7 @@ import { pageHead } from "@/lib/seo";
 import { account as t, roleLabels, ui } from "@/lib/texts";
 
 export const Route = createFileRoute("/dashboard/account")({
-  head: () => pageHead(t.title, t.subtitle),
+  head: () => pageHead(t.title),
   component: Account,
 });
 
@@ -82,7 +82,7 @@ function Account() {
   }
 
   return (
-    <DashLayout title={t.title} subtitle={t.subtitle}>
+    <DashLayout title={t.title}>
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel title={t.identity}>
           <form
@@ -191,8 +191,7 @@ function Account() {
                 <Field label={t.maxDistance}>{formatKm(user.company.max_distance_km)}</Field>
                 <Field label={t.capacity}>{formatKg(user.company.capacity_kg_month)}</Field>
               </dl>
-              <div className="mt-4 space-y-3">
-                <Notice tone="info">{t.criteriaHint}</Notice>
+              <div className="mt-4">
                 <Button variant="outline" className="min-h-11 rounded-full" asChild>
                   <Link to="/dashboard/company/onboarding">{t.criteriaEdit}</Link>
                 </Button>

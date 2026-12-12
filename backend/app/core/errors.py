@@ -80,7 +80,13 @@ def default_code_for_status(status_code: int) -> str:
 
 
 class ApiError(HTTPException):
-    """`HTTPException` carrying the SRS machine code alongside the message."""
+    """`HTTPException` carrying the SRS machine code alongside the message.
+
+    `detail` is French, which is the language the message is written in at the
+    point it is raised. `en` is its English twin, used when the request asked
+    for English with `Accept-Language`; a site that gives none answers in
+    French either way, which is a hole in the copy rather than a failure.
+    """
 
     def __init__(
         self,
@@ -88,10 +94,18 @@ class ApiError(HTTPException):
         detail: str,
         *,
         code: str | None = None,
+        en: str | None = None,
         headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(status_code=status_code, detail=detail, headers=headers)
         self.code = code or default_code_for_status(status_code)
+        self.detail_en = en
+
+    def localised_detail(self, lang: str) -> str:
+        """The message in `lang`, or the French one when there is no twin."""
+        if lang == "en" and self.detail_en:
+            return self.detail_en
+        return str(self.detail)
 
 
 def error_body(detail: Any, code: str) -> dict[str, Any]:

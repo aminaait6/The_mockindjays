@@ -46,11 +46,8 @@ export function Footer() {
           </ul>
         </div>
 
-        <p className="mt-8 max-w-2xl text-sm text-muted-foreground">{site.footer.text}</p>
-
         <div className="mt-8 flex flex-col gap-2 border-t border-border/70 pt-6 text-xs text-muted-foreground md:flex-row md:items-center md:justify-between">
           <p>© 2026 {site.footer.legal}</p>
-          <p>{site.footer.specNote}</p>
         </div>
       </div>
     </footer>

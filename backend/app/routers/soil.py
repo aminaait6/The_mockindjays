@@ -15,9 +15,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai import advisor
-from app.core.deps import require_role
+from app.core.deps import RequestLang, require_role
 from app.core.enums import UserRole
 from app.core.errors import ApiError, ErrorCode
+from app.core.i18n import DEFAULT_LANG, t
 from app.db.session import get_db
 from app.models.core import User
 from app.models.market import FertilizerProduct, SoilProfile
@@ -84,7 +85,8 @@ def get_soil(
     ).scalar_one_or_none()
     if profile is None:
         raise ApiError(
-            status.HTTP_404_NOT_FOUND, "Aucun profil de sol enregistré pour le moment", code=ErrorCode.NOT_FOUND
+            status.HTTP_404_NOT_FOUND, "Aucun profil de sol enregistré pour le moment", code=ErrorCode.NOT_FOUND,
+            en="No soil profile saved yet",
         )
     return _soil_out(profile, db)
 
@@ -94,6 +96,7 @@ def advise_fertilizer(
     payload: AdviseIn,
     buyer: User = Depends(require_role(UserRole.farmer)),
     db: Session = Depends(get_db),
+    lang: RequestLang = DEFAULT_LANG,
 ) -> list[AdviceOut]:
     """Rank the catalog for one crop and soil, with reasons for and against.
 
@@ -137,14 +140,16 @@ def advise_fertilizer(
         for product in products
     ]
 
-    ranked = advisor.rank_products(facts, rule, soil=soil, buyer_wilaya=buyer_wilaya)
+    ranked = advisor.rank_products(
+        facts, rule, soil=soil, buyer_wilaya=buyer_wilaya, lang=lang
+    )
 
     out: list[AdviceOut] = []
     for position, advice in enumerate(ranked):
         explanation = (
-            advisor.reword(advice, crop.code)
+            advisor.reword(advice, crop.code, lang)
             if position < LLM_REWRITE_TOP_N
-            else advisor.template_explanation(advice)
+            else advisor.template_explanation(advice, lang)
         )
         out.append(
             AdviceOut(
@@ -159,7 +164,7 @@ def advise_fertilizer(
                 reasons_against=advice.reasons_against,
                 flags=advice.flags,
                 explanation=explanation,
-                disclaimer=advisor.DISCLAIMER,
+                disclaimer=t(lang, "advisor.disclaimer"),
             )
         )
     return out

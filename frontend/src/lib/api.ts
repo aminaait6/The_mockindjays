@@ -9,6 +9,7 @@
  * prefix is added here, so the variable holds the host only.
  */
 
+import { activeLanguage, ui } from "./texts";
 import type {
   AdminStatsOut,
   AdminUserOut,
@@ -90,11 +91,21 @@ export class ApiError extends Error {
   }
 }
 
-/** Readable message for any thrown value, API error or network failure. */
+/** The one string this module owns, in the interface language. */
+function networkErrorMessage(): string {
+  return ui.networkError(API_URL);
+}
+
+/**
+ * Readable message for any thrown value, API error or network failure.
+ *
+ * An `ApiError` carries the API's own `detail`, which the API wrote in the
+ * language this client asked for, so it is passed through untouched.
+ */
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message;
   if (error instanceof Error && error.message) return error.message;
-  return "Une erreur inattendue est survenue.";
+  return ui.unexpectedError;
 }
 
 // --------------------------------------------------------------------------
@@ -153,7 +164,13 @@ async function request<T>(
   } = {},
 ): Promise<T> {
   const { method = "GET", json, form, query, anonymous } = options;
-  const headers: Record<string, string> = { Accept: "application/json" };
+  // Accept-Language on every request, public ones included: the API answers
+  // with user-facing strings of its own (AI disclaimers, impact notes, matcher
+  // explanations, error details) and has to know which language to use.
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    "Accept-Language": activeLanguage(),
+  };
   if (json !== undefined) headers["Content-Type"] = "application/json";
   if (!anonymous) {
     const token = getToken();
@@ -168,11 +185,7 @@ async function request<T>(
   try {
     response = await fetch(`${V1}${withQuery(path, query)}`, init);
   } catch {
-    throw new ApiError(
-      0,
-      "Serveur injoignable. Verifiez que l'API tourne sur " + API_URL + ".",
-      "NETWORK_ERROR",
-    );
+    throw new ApiError(0, networkErrorMessage(), "NETWORK_ERROR");
   }
 
   if (response.status === 204) return undefined as T;

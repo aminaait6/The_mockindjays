@@ -47,7 +47,7 @@ const LABELS: Record<string, string> = {
 };
 
 export const Route = createFileRoute("/dashboard/admin/")({
-  head: () => pageHead(t.stats.title, t.stats.subtitle),
+  head: () => pageHead(t.stats.title),
   component: AdminStats,
 });
 
@@ -55,7 +55,7 @@ function AdminStats() {
   const query = useQuery({ queryKey: keys.adminStats(), queryFn: () => api.adminStats() });
 
   return (
-    <DashLayout title={t.stats.title} subtitle={t.stats.subtitle}>
+    <DashLayout title={t.stats.title}>
       <QueryState
         isPending={query.isPending}
         error={query.error}

@@ -14,6 +14,7 @@ import { Link } from "@tanstack/react-router";
 import { LayoutDashboard, Menu } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { LanguageSwitch } from "@/components/site/LanguageSwitch";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Logo } from "./Logo";
 import { roleHome, useAuth } from "@/lib/auth";
@@ -53,6 +54,7 @@ export function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2 lg:justify-self-end">
+          <LanguageSwitch className="hidden lg:inline-flex" />
           {signedIn ? (
             <Button asChild className="hidden rounded-full px-6 sm:inline-flex">
               <Link to={roleHome[role]}>
@@ -112,6 +114,7 @@ export function Navbar() {
                     </Button>
                   </>
                 )}
+                <LanguageSwitch className="mt-4 self-start" />
               </div>
             </SheetContent>
           </Sheet>

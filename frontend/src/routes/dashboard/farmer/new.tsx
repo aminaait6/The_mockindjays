@@ -53,7 +53,7 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const DISPOSAL_METHODS: DisposalMethod[] = ["burned", "dumped", "spread", "other", "unknown"];
 
 export const Route = createFileRoute("/dashboard/farmer/new")({
-  head: () => pageHead(t.create.title, t.create.subtitle),
+  head: () => pageHead(t.create.title),
   component: NewListing,
 });
 
@@ -143,11 +143,11 @@ function NewListing() {
     Boolean(categoryId) && Number(quantity) > 0 && price !== "" && Number(price) >= 0;
 
   return (
-    <DashLayout title={t.create.title} subtitle={t.create.subtitle}>
+    <DashLayout title={t.create.title}>
       <Stepper step={step} onStep={setStep} aiDone={ai !== null || image !== null} />
 
       {step === 1 && (
-        <Panel title={t.create.step1.title} description={t.create.step1.text} className="mt-6">
+        <Panel title={t.create.step1.title} className="mt-6">
           <label
             className={cn(
               "flex aspect-[4/3] max-h-80 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-dashed border-secondary/50 bg-muted text-center transition-colors hover:bg-accent/30",
@@ -251,11 +251,6 @@ function NewListing() {
                     ))}
                   </SelectContent>
                 </Select>
-                {ai?.category_code && (
-                  <p className="px-1 text-xs text-muted-foreground">
-                    {t.create.step3.categoryHint}
-                  </p>
-                )}
               </div>
 
               <div className="space-y-2">
@@ -340,7 +335,6 @@ function NewListing() {
                     </Pill>
                   )}
                 </div>
-                <p className="px-1 text-xs text-muted-foreground">{t.create.step3.positionHint}</p>
               </div>
 
               <div className="space-y-2 md:col-span-2">
@@ -360,7 +354,7 @@ function NewListing() {
             </div>
           </Panel>
 
-          <Panel title={t.create.step3.disposal} description={t.create.step3.disposalHint}>
+          <Panel title={t.create.step3.disposal}>
             <div className="grid gap-2 sm:grid-cols-2">
               {DISPOSAL_METHODS.map((method) => (
                 <button
@@ -480,7 +474,7 @@ function AiCard({ ai, categoryName }: { ai: AiResultOut; categoryName: string | 
       )}
 
       <Notice tone="warning" title={notices.ai}>
-        <p>{ai.disclaimer || notices.aiLong}</p>
+        {ai.disclaimer ? <p>{ai.disclaimer}</p> : null}
       </Notice>
     </div>
   );

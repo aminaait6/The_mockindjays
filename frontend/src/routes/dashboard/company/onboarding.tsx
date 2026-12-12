@@ -28,7 +28,7 @@ import { pageHead } from "@/lib/seo";
 import { onboarding as t, ui } from "@/lib/texts";
 
 export const Route = createFileRoute("/dashboard/company/onboarding")({
-  head: () => pageHead(t.title, t.subtitle),
+  head: () => pageHead(t.title),
   component: CompanyOnboarding,
 });
 
@@ -89,10 +89,8 @@ function CompanyOnboarding() {
   }
 
   return (
-    <DashLayout title={t.title} subtitle={t.subtitle}>
+    <DashLayout title={t.title}>
       <form onSubmit={submit} className="max-w-2xl space-y-6">
-        <Notice tone="info">{t.why}</Notice>
-
         <fieldset className="space-y-3">
           <legend className="font-medium">{t.categories}</legend>
           <p className="text-sm text-muted-foreground">{t.categoriesHint}</p>

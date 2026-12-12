@@ -41,7 +41,7 @@ export function PageHeader({
 }: {
   eyebrow: string;
   title: string;
-  text: string;
+  text?: string | undefined;
 }) {
   return (
     <section className="bg-flax-gradient px-6 pb-14 pt-36">
@@ -52,7 +52,7 @@ export function PageHeader({
         <h1 className="mt-3 max-w-3xl font-display text-4xl font-semibold text-primary md:text-6xl">
           {title}
         </h1>
-        <p className="mt-4 max-w-2xl text-muted-foreground">{text}</p>
+        {text ? <p className="mt-4 max-w-2xl text-muted-foreground">{text}</p> : null}
       </div>
     </section>
   );
@@ -101,7 +101,7 @@ export function RoleCard({
 }: {
   role: UserRole;
   title: string;
-  text: string;
+  text?: string | undefined;
   icon: ComponentType<{ className?: string }>;
 }) {
   return (
@@ -110,7 +110,7 @@ export function RoleCard({
         <Icon className="size-6" />
       </span>
       <h3 className="mt-4 font-display text-xl font-semibold">{title}</h3>
-      <p className="mt-2 flex-1 text-sm text-muted-foreground">{text}</p>
+      {text ? <p className="mt-2 flex-1 text-sm text-muted-foreground">{text}</p> : null}
       <Button asChild className="mt-6 w-fit rounded-full">
         <Link to="/register" search={{ role }}>
           {site.roles.cta} <ArrowRight className="size-4" />

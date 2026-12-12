@@ -1,12 +1,21 @@
 /**
- * Number, money and date formatting — the units of SRS 10.1, once.
+ * Number, money and date formatting: the units of SRS 10.1, once.
  *
  * Quantities are kilograms, prices DZD per kilogram, distances kilometres.
  * Nothing in the UI converts to tonnes: the API speaks kg and so do we.
+ *
+ * The locale follows the interface language, so `4 000 kg` in French is
+ * `4,000 kg` in English and a date reads the way its reader expects. The unit
+ * itself never changes: DZD is DZD, and kg is kg, in either language.
  */
 
+import { activeLanguage } from "./texts";
+
+/** The locale to format in, derived from the language the user picked. */
+const locale = (): string => (activeLanguage() === "en" ? "en-GB" : "fr-DZ");
+
 const nf = (digits = 0) =>
-  new Intl.NumberFormat("fr-DZ", { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+  new Intl.NumberFormat(locale(), { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 
 /** `48 000 DZD`. */
 export function formatDZD(value: number | null | undefined, digits = 0): string {
@@ -62,12 +71,12 @@ export function formatScore(value: number | null | undefined): string {
   return `${Math.round(value * 100)} %`;
 }
 
-/** `11 decembre 2026` from an ISO date or date-time. */
+/** `11 décembre 2026`, or `11 December 2026`, from an ISO date or date-time. */
 export function formatDate(value: string | null | undefined): string {
   if (!value) return "—";
   const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("fr-DZ", { day: "numeric", month: "long", year: "numeric" });
+  return date.toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
 }
 
 /** `11/12/2026 08:44`. */
@@ -75,7 +84,7 @@ export function formatDateTime(value: string | null | undefined): string {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("fr-DZ", {
+  return date.toLocaleString(locale(), {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

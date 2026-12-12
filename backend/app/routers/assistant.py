@@ -20,9 +20,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.ai import assistant
-from app.core.deps import require_role
+from app.core.deps import RequestLang, require_role
 from app.core.enums import UserRole
 from app.core.errors import ApiError, ErrorCode
+from app.core.i18n import DEFAULT_LANG
 from app.db.session import get_db
 from app.models.core import User
 from app.services import storage
@@ -69,12 +70,14 @@ def _parse_messages(raw: str) -> list[dict]:
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "messages doit être un tableau JSON de {role, content}",
             code=ErrorCode.VALIDATION_ERROR,
+            en="messages must be a JSON array of {role, content}",
         ) from exc
     if not isinstance(payload, list):
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "messages doit être un tableau JSON de {role, content}",
             code=ErrorCode.VALIDATION_ERROR,
+            en="messages must be a JSON array of {role, content}",
         )
     return [item for item in payload if isinstance(item, dict)]
 
@@ -90,10 +93,11 @@ async def chat(
     image: UploadFile | None = File(default=None, description="Optional photo, 5 MB max"),
     user: User = Depends(require_role(UserRole.farmer, UserRole.company)),
     db: Session = Depends(get_db),
+    lang: RequestLang = DEFAULT_LANG,
 ) -> ChatOut:
     """Ask the assistant. Its tools depend on the caller's role."""
     if not assistant.rate_limit_ok(str(user.id)):
-        reply = assistant.unavailable(assistant.REASON_RATE_LIMITED)
+        reply = assistant.unavailable(assistant.REASON_RATE_LIMITED, lang)
         return ChatOut(**reply.as_dict())
 
     history = _parse_messages(messages)
@@ -110,13 +114,17 @@ async def chat(
                     status.HTTP_413_CONTENT_TOO_LARGE,
                     "Image trop volumineuse (5 Mo maximum)",
                     code=ErrorCode.FILE_TOO_LARGE,
-                ) from exc
+            en="Image too large (5 MB maximum)",
+        ) from exc
             raise ApiError(
                 status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
                 "Format d'image non pris en charge : JPEG, PNG ou WebP",
                 code=ErrorCode.UNSUPPORTED_MEDIA_TYPE,
-            ) from exc
+            en="Image format not supported: JPEG, PNG or WebP",
+        ) from exc
         content_type = (image.content_type or "image/jpeg").split(";")[0].strip()
 
-    result = assistant.run_chat(db, user, history, image=data, content_type=content_type)
+    result = assistant.run_chat(
+        db, user, history, image=data, content_type=content_type, lang=lang
+    )
     return ChatOut(**result.as_dict())

@@ -19,7 +19,8 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import settings
-from app.core.errors import ErrorCode, default_code_for_status, error_body
+from app.core.errors import ApiError, ErrorCode, default_code_for_status, error_body
+from app.core.i18n import language_from_header
 from app.db.base import init_db
 from app.services import storage
 from app.routers import (
@@ -77,12 +78,19 @@ app.add_middleware(
 # --------------------------------------------------------------------------- #
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
-    """Any raised HTTPException / ApiError, plus FastAPI's own 404 and 405."""
+    """Any raised HTTPException / ApiError, plus FastAPI's own 404 and 405.
+
+    An `ApiError` that carries an English twin answers in the language the
+    request asked for; everything else answers in the language it was written
+    in, which is French.
+    """
     code = getattr(exc, "code", None) or default_code_for_status(exc.status_code)
     headers = getattr(exc, "headers", None)
+    lang = language_from_header(request.headers.get("accept-language"))
+    detail = exc.localised_detail(lang) if isinstance(exc, ApiError) else exc.detail
     return JSONResponse(
         status_code=exc.status_code,
-        content=error_body(exc.detail, code),
+        content=error_body(detail, code),
         headers=headers,
     )
 

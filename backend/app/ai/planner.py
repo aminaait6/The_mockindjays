@@ -19,18 +19,20 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-#: Shown on every planner result (SRS 10.10).
-DISCLAIMER = "Indicatif. Validation en laboratoire requise."
+from app.core.i18n import DEFAULT_LANG, Lang, t
 
-#: Warning strings, worded as in SRS 10.10 so the frontend can match on them.
-W_CN_OUT_OF_RANGE = "Rapport C/N hors de la plage cible"
-W_MOISTURE_OUT_OF_RANGE = "Humidité hors de la plage cible"
-W_UNVERIFIED_REFERENCE = "Données de référence non vérifiées : analyse requise"
-W_BLOCKED = (
-    "Vérification humaine requise : matière marquée inconnue ou avec contamination "
-    "visible (règle métier 6)"
-)
-W_NO_TARGETS = "Aucune plage cible enregistrée pour ce procédé : analyse requise"
+#: Shown on every planner result (SRS 10.10).
+#: French wording, kept as constants because the tests and the API schema read
+#: them. `app.core.i18n` holds each string and its English twin.
+DISCLAIMER = t(DEFAULT_LANG, "planner.disclaimer")
+
+#: Warning strings, worded as in SRS 10.10. The frontend renders them, it does
+#: not match on them, so they are safe to translate.
+W_CN_OUT_OF_RANGE = t(DEFAULT_LANG, "planner.cn_out_of_range")
+W_MOISTURE_OUT_OF_RANGE = t(DEFAULT_LANG, "planner.moisture_out_of_range")
+W_UNVERIFIED_REFERENCE = t(DEFAULT_LANG, "planner.unverified_reference")
+W_BLOCKED = t(DEFAULT_LANG, "planner.blocked")
+W_NO_TARGETS = t(DEFAULT_LANG, "planner.no_targets")
 
 #: A category code meaning "the photo could not classify this" (IA-1).
 UNKNOWN_CATEGORY_CODE = "unknown"
@@ -253,6 +255,7 @@ def plan_mix(
     inputs: list[MixInput],
     targets: Targets | None = None,
     additives: list[MaterialRef] | None = None,
+    lang: Lang = DEFAULT_LANG,
 ) -> PlanResult:
     """Simulate a mix: C/N, moisture, warnings and indicative suggestions.
 
@@ -277,7 +280,7 @@ def plan_mix(
         return PlanResult(
             cn=None,
             moisture_pct=None,
-            warnings=[W_BLOCKED],
+            warnings=[t(lang, "planner.blocked")],
             suggestions=[],
             assumptions=assumptions,
             blocked=True,
@@ -285,7 +288,7 @@ def plan_mix(
         )
 
     if any(not item.ref.verified for item in inputs):
-        warnings.append(W_UNVERIFIED_REFERENCE)
+        warnings.append(t(lang, "planner.unverified_reference"))
 
     cn = mix_cn(inputs)
     moisture = mix_moisture_pct(inputs)
@@ -302,7 +305,7 @@ def plan_mix(
             )
 
     if targets is None:
-        warnings.append(W_NO_TARGETS)
+        warnings.append(t(lang, "planner.no_targets"))
         return PlanResult(
             cn=cn,
             moisture_pct=moisture,
@@ -315,7 +318,7 @@ def plan_mix(
     # --- C/N against its target range ---
     if cn is not None and targets.cn_min is not None and targets.cn_max is not None:
         if cn < targets.cn_min or cn > targets.cn_max:
-            warnings.append(W_CN_OUT_OF_RANGE)
+            warnings.append(t(lang, "planner.cn_out_of_range"))
             suggestion = _suggest_for_cn(cn, total_mass, targets, additives or [])
             if suggestion:
                 suggestions.append(suggestion)
@@ -327,7 +330,7 @@ def plan_mix(
         and targets.moisture_max_pct is not None
     ):
         if moisture < targets.moisture_min_pct or moisture > targets.moisture_max_pct:
-            warnings.append(W_MOISTURE_OUT_OF_RANGE)
+            warnings.append(t(lang, "planner.moisture_out_of_range"))
             suggestion = _suggest_for_moisture(moisture, total_mass, targets, additives or [])
             if suggestion:
                 suggestions.append(suggestion)

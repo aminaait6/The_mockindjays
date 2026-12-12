@@ -9,6 +9,7 @@
 
 import type { ReactNode } from "react";
 
+import { LanguageSwitch } from "./LanguageSwitch";
 import { Logo } from "./Logo";
 import { images } from "@/lib/images";
 
@@ -18,16 +19,19 @@ export function AuthShell({
   children,
 }: {
   title: string;
-  text: string;
+  text?: string | undefined;
   children: ReactNode;
 }) {
   return (
     <div className="grid min-h-screen bg-background lg:grid-cols-2">
       <div className="flex flex-col p-6 md:p-10">
-        <Logo />
+        <div className="flex items-center justify-between gap-3">
+          <Logo />
+          <LanguageSwitch />
+        </div>
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
           <h1 className="font-display text-3xl font-semibold text-primary md:text-4xl">{title}</h1>
-          <p className="mt-2 text-muted-foreground">{text}</p>
+          {text ? <p className="mt-2 text-muted-foreground">{text}</p> : null}
           <div className="mt-8">{children}</div>
         </div>
       </div>

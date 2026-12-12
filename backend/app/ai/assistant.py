@@ -38,6 +38,7 @@ from sqlalchemy.orm import Session
 
 from app.ai import advisor, matcher, vision
 from app.core.config import settings
+from app.core.i18n import DEFAULT_LANG, Lang, t
 from app.core.enums import ListingStatus, OfferStatus, OrderStatus, UserRole
 from app.models.core import CompanyProfile, User, WasteCategory, Wilaya
 from app.models.market import FertilizerOrder, FertilizerProduct, ProductRecipe
@@ -70,14 +71,10 @@ REASON_RATE_LIMITED = "ai_rate_limited"
 #: What the user reads when the model cannot be reached. Never a 500: the
 #: assistant is an accessory, and every one of its answers exists elsewhere
 #: in the interface.
-UNAVAILABLE_REPLY = (
-    "Assistant indisponible pour le moment. Vos pages habituelles fonctionnent "
-    "normalement : annonces, offres, correspondances et commandes."
-)
-RATE_LIMITED_REPLY = (
-    "Assistant indisponible pour le moment : trop de questions en peu de temps. "
-    "Réessayez dans quelques minutes."
-)
+#: French wording, kept as constants because the tests read them.
+#: `app.core.i18n` holds each string and its English twin.
+UNAVAILABLE_REPLY = t(DEFAULT_LANG, "assistant.unavailable")
+RATE_LIMITED_REPLY = t(DEFAULT_LANG, "assistant.rate_limited")
 
 INDICATIVE_NOTE = "Valeur indicative : à confirmer."
 
@@ -111,11 +108,28 @@ faire une offre ou passer une commande, appelle l'outil propose_* : il prépare 
 l'action, et l'utilisateur la confirme lui-même par un bouton. Ne dis jamais \
 qu'une offre ou une commande est envoyée.
 
-Réponds en français par défaut, et dans la langue de l'utilisateur s'il écrit \
-en arabe ou en anglais. Sois bref : deux ou trois phrases, puis les chiffres \
+{language_rule} Sois bref : deux ou trois phrases, puis les chiffres \
 que l'outil a renvoyés. Les cartes détaillées sont affichées par l'interface, \
 tu n'as pas à répéter chaque ligne.
 """
+
+#: What language to answer in, per UI language. The user's own message wins:
+#: someone writing in Arabic to a French interface is answered in Arabic.
+LANGUAGE_RULE: dict[Lang, str] = {
+    "fr": (
+        "Réponds en français, la langue de l'interface, sauf si l'utilisateur "
+        "écrit en arabe ou en anglais : réponds alors dans sa langue."
+    ),
+    "en": (
+        "Réponds en anglais, la langue de l'interface, sauf si l'utilisateur "
+        "écrit en français ou en arabe : réponds alors dans sa langue."
+    ),
+}
+
+
+def system_prompt(lang: Lang = DEFAULT_LANG) -> str:
+    """The system prompt, telling the model which language to answer in."""
+    return SYSTEM_PROMPT.format(language_rule=LANGUAGE_RULE[lang])
 
 
 # --------------------------------------------------------------------------- #
@@ -270,6 +284,7 @@ def _ranked_matches(
     category: str | None = None,
     max_distance_km: float | None = None,
     min_score: float | None = None,
+    lang: Lang = DEFAULT_LANG,
 ) -> tuple[matcher.CompanyCriteria | None, list[matcher.Match]]:
     """Rank the open listings for this company, then apply the chat's filters.
 
@@ -294,7 +309,9 @@ def _ranked_matches(
             lng=criteria.lng,
         )
     wanted = [category] if category else list(criteria.accepted_categories)
-    matches = matcher.rank_matches(_open_listings(db, wanted), criteria, limit=100)
+    matches = matcher.rank_matches(
+        _open_listings(db, wanted), criteria, limit=100, lang=lang
+    )
     if min_score is not None:
         matches = [m for m in matches if m.score >= min_score]
     return criteria, matches
@@ -315,7 +332,12 @@ def _price_by_listing(db: Session, listing_ids: list[int]) -> dict[int, float]:
 # Farmer tools
 # --------------------------------------------------------------------------- #
 def tool_classify_waste_photo(
-    db: Session, user: User, *, image: bytes | None = None, content_type: str | None = None
+    db: Session,
+    user: User,
+    *,
+    image: bytes | None = None,
+    content_type: str | None = None,
+    lang: Lang = DEFAULT_LANG,
 ) -> ToolResult:
     """Pre-classify the attached photo, through the same guard the API uses."""
     if not image:
@@ -326,7 +348,9 @@ def tool_classify_waste_photo(
                 "l'utilisateur d'en envoyer une.",
             }
         )
-    result = vision.classify_waste(image, content_type or "image/jpeg", _category_codes(db))
+    result = vision.classify_waste(
+        image, content_type or "image/jpeg", _category_codes(db), lang
+    )
     names = _category_names(db)
     code = result.get("category_code")
     card = Card(
@@ -388,7 +412,12 @@ def tool_my_offers_status(db: Session, user: User) -> ToolResult:
 
 
 def tool_fertilizer_advice(
-    db: Session, user: User, *, crop_code: str, wilaya: str | None = None
+    db: Session,
+    user: User,
+    *,
+    crop_code: str,
+    wilaya: str | None = None,
+    lang: Lang = DEFAULT_LANG,
 ) -> ToolResult:
     """Rank the published products for a crop, with no soil profile needed."""
     from app.models.core import Crop
@@ -448,7 +477,7 @@ def tool_fertilizer_advice(
             "reasons_for": advice.reasons_for,
             "reasons_against": advice.reasons_against,
             "flags": advice.flags,
-            "explanation": advisor.template_explanation(advice),
+            "explanation": advisor.template_explanation(advice, lang),
         }
         for advice in ranked
     ]
@@ -456,7 +485,7 @@ def tool_fertilizer_advice(
         "crop": crop.code,
         "crop_name": crop.name_fr,
         "products": rows,
-        "disclaimer": advisor.DISCLAIMER,
+        "disclaimer": t(lang, "advisor.disclaimer"),
         "no_dose": "Aucune dose d'application n'est fournie.",
     }
     card = Card(
@@ -526,10 +555,16 @@ def tool_find_matches(
     category: str | None = None,
     max_distance_km: float | None = None,
     min_score: float | None = None,
+    lang: Lang = DEFAULT_LANG,
 ) -> ToolResult:
     """Open listings ranked for this company, hard rules first."""
     criteria, matches = _ranked_matches(
-        db, user, category=category, max_distance_km=max_distance_km, min_score=min_score
+        db,
+        user,
+        category=category,
+        max_distance_km=max_distance_km,
+        min_score=min_score,
+        lang=lang,
     )
     if criteria is None:
         return ToolResult(
@@ -614,7 +649,12 @@ def tool_list_product_types(db: Session, user: User) -> ToolResult:
 
 
 def tool_plan_sourcing(
-    db: Session, user: User, *, product_type: str, batch_input_kg: float
+    db: Session,
+    user: User,
+    *,
+    product_type: str,
+    batch_input_kg: float,
+    lang: Lang = DEFAULT_LANG,
 ) -> ToolResult:
     """Which exact listings to buy, per waste category, for a chosen product.
 
@@ -645,7 +685,7 @@ def tool_plan_sourcing(
     if total_kg <= 0:
         return ToolResult({"error": "invalid_quantity", "batch_input_kg": batch_input_kg})
 
-    criteria, matches = _ranked_matches(db, user)
+    criteria, matches = _ranked_matches(db, user, lang=lang)
     if criteria is None:
         return ToolResult(
             {
@@ -838,6 +878,9 @@ class Tool:
     roles: frozenset[str]
     #: True when the tool reads the photo attached to this request.
     wants_image: bool = False
+    #: True when the tool returns strings a person reads, so it needs to
+    #: know which language to write them in.
+    wants_lang: bool = False
 
 
 TOOLS: dict[str, Tool] = {
@@ -855,6 +898,7 @@ TOOLS: dict[str, Tool] = {
             ),
             frozenset({UserRole.farmer.value}),
             wants_image=True,
+            wants_lang=True,
         ),
         Tool(
             "my_offers_status",
@@ -888,6 +932,7 @@ TOOLS: dict[str, Tool] = {
                 ["crop_code"],
             ),
             frozenset({UserRole.farmer.value}),
+            wants_lang=True,
         ),
         Tool(
             "propose_order",
@@ -925,6 +970,7 @@ TOOLS: dict[str, Tool] = {
                 [],
             ),
             frozenset({UserRole.company.value}),
+            wants_lang=True,
         ),
         Tool(
             "list_product_types",
@@ -958,6 +1004,7 @@ TOOLS: dict[str, Tool] = {
                 ["product_type", "batch_input_kg"],
             ),
             frozenset({UserRole.company.value}),
+            wants_lang=True,
         ),
         Tool(
             "orders_received",
@@ -1001,6 +1048,7 @@ def call_tool(
     arguments: dict[str, Any],
     image: bytes | None = None,
     content_type: str | None = None,
+    lang: Lang = DEFAULT_LANG,
 ) -> ToolResult:
     """Run one tool for this user, refusing anything its role may not call.
 
@@ -1023,6 +1071,8 @@ def call_tool(
     if tool.wants_image:
         kwargs["image"] = image
         kwargs["content_type"] = content_type
+    if tool.wants_lang:
+        kwargs["lang"] = lang
     try:
         return tool.run(db, user, **kwargs)
     except TypeError as exc:  # a missing required argument from the model
@@ -1050,12 +1100,14 @@ def clean_messages(messages: list[dict[str, Any]]) -> list[dict[str, str]]:
     return cleaned[-MAX_MESSAGES:]
 
 
-def unavailable(reason: str) -> AssistantReply:
+def unavailable(reason: str, lang: Lang = DEFAULT_LANG) -> AssistantReply:
     """The graceful answer for a reason code. Never an error status."""
-    return AssistantReply(
-        reply=RATE_LIMITED_REPLY if reason == REASON_RATE_LIMITED else UNAVAILABLE_REPLY,
-        unavailable_reason=reason,
+    key = (
+        "assistant.rate_limited"
+        if reason == REASON_RATE_LIMITED
+        else "assistant.unavailable"
     )
+    return AssistantReply(reply=t(lang, key), unavailable_reason=reason)
 
 
 def run_chat(
@@ -1064,6 +1116,7 @@ def run_chat(
     messages: list[dict[str, Any]],
     image: bytes | None = None,
     content_type: str | None = None,
+    lang: Lang = DEFAULT_LANG,
 ) -> AssistantReply:
     """One exchange: the model may call tools, then answers in words.
 
@@ -1072,20 +1125,20 @@ def run_chat(
     """
     history = clean_messages(messages)
     if not history:
-        return AssistantReply(reply="Posez votre question : je peux consulter vos données.")
+        return AssistantReply(reply=t(lang, "assistant.ask"))
     if not ai_is_configured():
         logger.info("Assistant skipped: no Gemini API key configured")
-        return unavailable(REASON_NO_KEY)
+        return unavailable(REASON_NO_KEY, lang)
 
     role = str(user.role.value)
     tools = tools_for_role(role)
     deadline = time.monotonic() + TIMEOUT_SECONDS
 
     try:
-        return _converse(db, user, history, tools, image, content_type, deadline)
+        return _converse(db, user, history, tools, image, content_type, deadline, lang)
     except Exception as exc:  # noqa: BLE001 - the assistant degrades, it never 500s
         logger.warning("Assistant unavailable: %s", exc)
-        return unavailable(REASON_UNAVAILABLE)
+        return unavailable(REASON_UNAVAILABLE, lang)
 
 
 def _converse(
@@ -1096,6 +1149,7 @@ def _converse(
     image: bytes | None,
     content_type: str | None,
     deadline: float,
+    lang: Lang = DEFAULT_LANG,
 ) -> AssistantReply:
     """The function-calling loop. Isolated so `run_chat` owns the error policy."""
     from google import genai  # imported lazily: the key may never be set
@@ -1105,7 +1159,7 @@ def _converse(
     declarations = [types.FunctionDeclaration(**tool.declaration) for tool in tools]
     config = types.GenerateContentConfig(
         temperature=0,
-        system_instruction=SYSTEM_PROMPT,
+        system_instruction=system_prompt(lang),
         tools=[types.Tool(function_declarations=declarations)],
         max_output_tokens=800,
         http_options=types.HttpOptions(timeout=TIMEOUT_SECONDS * 1000),
@@ -1135,7 +1189,7 @@ def _converse(
         calls = list(getattr(response, "function_calls", None) or [])
         if not calls:
             return AssistantReply(
-                reply=(response.text or "").strip() or UNAVAILABLE_REPLY,
+                reply=(response.text or "").strip() or t(lang, "assistant.unavailable"),
                 cards=cards,
                 pending_action=pending,
             )
@@ -1146,7 +1200,13 @@ def _converse(
 
         for call in calls:
             result = call_tool(
-                db, user, call.name, dict(call.args or {}), image=image, content_type=content_type
+                db,
+                user,
+                call.name,
+                dict(call.args or {}),
+                image=image,
+                content_type=content_type,
+                lang=lang,
             )
             cards.extend(result.cards)
             if result.pending_action is not None:
@@ -1164,7 +1224,7 @@ def _converse(
 
     # Out of rounds: answer with what the tools already produced.
     return AssistantReply(
-        reply="Voici ce que j'ai trouvé. Dites-moi si vous voulez affiner.",
+        reply=t(lang, "assistant.out_of_rounds"),
         cards=cards,
         pending_action=pending,
     )

@@ -35,7 +35,7 @@ import type { UserRole } from "@/lib/api-types";
 import { roleHome, useAuth } from "@/lib/auth";
 import { formatKg, formatTonnes } from "@/lib/format";
 import { keys, useWilayas } from "@/lib/queries";
-import { site } from "@/lib/texts";
+import { notices, site } from "@/lib/texts";
 import { cn } from "@/lib/utils";
 
 // --------------------------------------------------------------------------
@@ -84,7 +84,7 @@ export function SearchTeaser() {
 
   // The terms are deliberately dropped: no public screen can answer them, and
   // carrying them to a sign-up form that has no field for them would be a
-  // promise the next page cannot keep. site.search.note says so on the card.
+  // promise the next page cannot keep.
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     void navigate({ to: target });
@@ -161,8 +161,6 @@ export function SearchTeaser() {
           {site.search.submit}
         </Button>
       </div>
-
-      <p className="mt-3 text-xs text-muted-foreground">{site.search.note}</p>
     </form>
   );
 }
@@ -179,7 +177,7 @@ export function ActorCard({
 }: {
   index: number;
   title: string;
-  text: string;
+  text?: string | undefined;
   image: string;
   icon: typeof Wheat;
 }) {
@@ -196,7 +194,7 @@ export function ActorCard({
           <span className="text-sm font-semibold text-golden">0{index}</span>
         </div>
         <h3 className="mt-4 text-lg font-semibold">{title}</h3>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
+        {text ? <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p> : null}
       </div>
     </article>
   );
@@ -325,7 +323,6 @@ export function ImpactBand() {
   const measured = national.data ? realStats(national.data.items) : null;
   const stats = measured ?? site.impact.pilot;
   const label = measured ? site.impact.realLabel : site.impact.pilotLabel;
-  const note = measured ? site.impact.realNote : site.impact.pilotNote;
 
   return (
     <section className="bg-primary text-primary-foreground">
@@ -348,7 +345,7 @@ export function ImpactBand() {
         </div>
 
         <p className="mt-6 max-w-3xl text-xs text-primary-foreground/65">
-          {national.isPending ? site.impact.loading : note}
+          {national.isPending ? site.impact.loading : notices.estimates}
         </p>
       </div>
     </section>

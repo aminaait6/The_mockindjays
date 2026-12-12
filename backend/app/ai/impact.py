@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from app.core.i18n import DEFAULT_LANG, Lang, t
 from app.core.enums import DIVERTED_DISPOSAL_METHODS, DisposalMethod
 
 #: Bump this when a factor value changes, so a stored report stays readable.
@@ -31,20 +32,12 @@ TRANSPORT_FACTOR_UNIT = "kg CO2e per t.km"
 
 NO_SOURCE = "à fournir"
 
-NOTE_INDICATIVE = "Estimations indicatives. Facteurs d'émission à sourcer."
-NOTE_DISPOSAL_DECLARATIVE = (
-    "Le mode d'élimination est déclaré par l'agriculteur : l'indicateur "
-    "« déchets détournés » ne le vérifie pas."
-)
-NOTE_NO_SUBSTITUTION = "Substitution d'engrais non calculée : composition non vérifiée"
-NOTE_NO_PRODUCT_MASS = (
-    "Substitution d'engrais non calculée : aucune masse de produit publiée attribuée à ce lot"
-)
-NOTE_NO_FACTOR = (
-    f"Émissions de transport non calculées : le facteur d'émission '{TRANSPORT_FACTOR_CODE}' "
-    "n'est pas configuré"
-)
-NOTE_NO_DISTANCE = "Émissions de transport non calculées : distance inconnue"
+NOTE_INDICATIVE = t(DEFAULT_LANG, "impact.indicative")
+NOTE_DISPOSAL_DECLARATIVE = t(DEFAULT_LANG, "impact.disposal_declarative")
+NOTE_NO_SUBSTITUTION = t(DEFAULT_LANG, "impact.no_substitution")
+NOTE_NO_PRODUCT_MASS = t(DEFAULT_LANG, "impact.no_product_mass")
+NOTE_NO_FACTOR = t(DEFAULT_LANG, "impact.no_factor")
+NOTE_NO_DISTANCE = t(DEFAULT_LANG, "impact.no_distance")
 
 
 @dataclass(frozen=True)
@@ -155,7 +148,9 @@ def fertilizer_substitution(
     }
 
 
-def compute_impact(facts: TransactionFacts, factor: Factor | None) -> ImpactResult:
+def compute_impact(
+    facts: TransactionFacts, factor: Factor | None, lang: Lang = DEFAULT_LANG
+) -> ImpactResult:
     """Build the impact report of one completed transaction.
 
     Args:
@@ -181,10 +176,10 @@ def compute_impact(facts: TransactionFacts, factor: Factor | None) -> ImpactResu
     co2e: float | None = None
     factor_source = NO_SOURCE
     if factor is None:
-        notes.append(NOTE_NO_FACTOR)
+        notes.append(t(lang, "impact.no_factor"))
     elif facts.distance_km is None:
         factor_source = factor.source_text
-        notes.append(NOTE_NO_DISTANCE)
+        notes.append(t(lang, "impact.no_distance"))
     else:
         co2e = transport_co2e_kg(facts.distance_km, valorised, factor)
         factor_source = factor.source_text
@@ -193,13 +188,13 @@ def compute_impact(facts: TransactionFacts, factor: Factor | None) -> ImpactResu
             f"(source : {factor.source_text})."
         )
         if not factor.verified:
-            notes.append(NOTE_INDICATIVE)
+            notes.append(t(lang, "impact.indicative"))
 
     substitution: dict[str, float | str | None] | None = None
     if not facts.composition_verified:
-        notes.append(NOTE_NO_SUBSTITUTION)
+        notes.append(t(lang, "impact.no_substitution"))
     elif not facts.product_mass_kg:
-        notes.append(NOTE_NO_PRODUCT_MASS)
+        notes.append(t(lang, "impact.no_product_mass"))
     else:
         substitution = fertilizer_substitution(
             facts.product_mass_kg, facts.n_pct, facts.p_pct, facts.k_pct
@@ -209,9 +204,9 @@ def compute_impact(facts: TransactionFacts, factor: Factor | None) -> ImpactResu
             "ce lot ; aucun facteur de rendement de transformation n'est appliqué."
         )
 
-    notes.append(NOTE_DISPOSAL_DECLARATIVE)
-    if NOTE_INDICATIVE not in notes:
-        notes.append(NOTE_INDICATIVE)
+    notes.append(t(lang, "impact.disposal_declarative"))
+    if t(lang, "impact.indicative") not in notes:
+        notes.append(t(lang, "impact.indicative"))
 
     return ImpactResult(
         offer_id=facts.offer_id,

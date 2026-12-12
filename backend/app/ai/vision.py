@@ -22,6 +22,7 @@ import logging
 from typing import Any
 
 from app.core.config import settings
+from app.core.i18n import DEFAULT_LANG, Lang, t
 
 logger = logging.getLogger(__name__)
 
@@ -31,10 +32,10 @@ CONFIDENCE_THRESHOLD = 0.6
 #: Seconds; SRS 7 caps an AI call at 10 s, then falls back to manual entry.
 AI_TIMEOUT_SECONDS = 10
 
-DISCLAIMER = (
-    "Suggestion fondée sur la photo. Composition et humidité à confirmer par un laboratoire."
-)
-UNAVAILABLE_CONDITION = "Photo non analysée : saisissez la catégorie manuellement"
+#: The French wording, kept as a module constant because the seed and the
+#: tests read it. `app.core.i18n` holds this string and its English twin.
+DISCLAIMER = t(DEFAULT_LANG, "vision.disclaimer")
+UNAVAILABLE_CONDITION = t(DEFAULT_LANG, "vision.unavailable")
 
 #: Returned when the model is unavailable, so the UI can tell the two apart.
 FALLBACK_REASON_NO_KEY = "ai_not_configured"
@@ -57,7 +58,9 @@ category. Every string you return that a person will read must be in French.
 """
 
 
-def empty_result(reason: str = FALLBACK_REASON_ERROR) -> dict[str, Any]:
+def empty_result(
+    reason: str = FALLBACK_REASON_ERROR, lang: Lang = DEFAULT_LANG
+) -> dict[str, Any]:
     """The result returned when no classification could be made (CA-3).
 
     A 200 with `needs_verification: true`, never an error: the listing must
@@ -66,11 +69,11 @@ def empty_result(reason: str = FALLBACK_REASON_ERROR) -> dict[str, Any]:
     return {
         "category_code": None,
         "confidence": 0.0,
-        "visible_condition": UNAVAILABLE_CONDITION,
+        "visible_condition": t(lang, "vision.unavailable"),
         "contamination_visible": False,
         "needs_verification": True,
         "suggested_pathways": [],
-        "disclaimer": DISCLAIMER,
+        "disclaimer": t(lang, "vision.disclaimer"),
         "unavailable_reason": reason,
     }
 
@@ -80,7 +83,10 @@ def ai_is_configured() -> bool:
 
 
 def classify_waste(
-    image: bytes, content_type: str, allowed_categories: list[str]
+    image: bytes,
+    content_type: str,
+    allowed_categories: list[str],
+    lang: Lang = DEFAULT_LANG,
 ) -> dict[str, Any]:
     """Pre-classify a waste photo. Never raises.
 
@@ -96,7 +102,7 @@ def classify_waste(
     """
     if not ai_is_configured():
         logger.info("Photo classification skipped: no Gemini API key configured")
-        return empty_result(FALLBACK_REASON_NO_KEY)
+        return empty_result(FALLBACK_REASON_NO_KEY, lang)
 
     prompt = _PROMPT.format(codes=", ".join(sorted(allowed_categories)) or "no known category")
     try:
@@ -104,12 +110,14 @@ def classify_waste(
         payload = _parse_json(raw)
     except Exception as exc:  # noqa: BLE001 - any failure falls back (CA-3)
         logger.warning("Photo classification unavailable: %s", exc)
-        return empty_result(FALLBACK_REASON_ERROR)
+        return empty_result(FALLBACK_REASON_ERROR, lang)
 
-    return normalise_result(payload, allowed_categories)
+    return normalise_result(payload, allowed_categories, lang)
 
 
-def normalise_result(payload: dict[str, Any], allowed_categories: list[str]) -> dict[str, Any]:
+def normalise_result(
+    payload: dict[str, Any], allowed_categories: list[str], lang: Lang = DEFAULT_LANG
+) -> dict[str, Any]:
     """Validate a model answer into the SRS 10.11 shape.
 
     An unknown category, a missing confidence or a confidence below the
@@ -150,11 +158,11 @@ def normalise_result(payload: dict[str, Any], allowed_categories: list[str]) -> 
     result: dict[str, Any] = {
         "category_code": code,
         "confidence": confidence,
-        "visible_condition": condition or UNAVAILABLE_CONDITION,
+        "visible_condition": condition or t(lang, "vision.unavailable"),
         "contamination_visible": contamination,
         "needs_verification": needs_verification,
         "suggested_pathways": pathways,
-        "disclaimer": DISCLAIMER,
+        "disclaimer": t(lang, "vision.disclaimer"),
     }
     if unknown_category:
         result["unavailable_reason"] = "unknown_category_suggested"

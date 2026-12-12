@@ -34,6 +34,7 @@ import {
 import type { ComponentType, ReactNode } from "react";
 
 import { Assistant } from "@/components/dash/Assistant";
+import { LanguageSwitch } from "@/components/site/LanguageSwitch";
 import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
 import {
@@ -223,7 +224,8 @@ export function DashLayout({
             </div>
           ))}
         </nav>
-        <div className="mt-4 border-t border-sidebar-border pt-3">
+        <div className="mt-4 space-y-3 border-t border-sidebar-border pt-3">
+          <LanguageSwitch />
           <UserMenu />
         </div>
       </aside>
@@ -231,8 +233,11 @@ export function DashLayout({
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border bg-background/90 px-4 py-2.5 backdrop-blur-md lg:hidden">
           <Logo />
-          <div className="w-44">
-            <UserMenu />
+          <div className="flex items-center gap-2">
+            <LanguageSwitch />
+            <div className="w-36">
+              <UserMenu />
+            </div>
           </div>
         </header>
 

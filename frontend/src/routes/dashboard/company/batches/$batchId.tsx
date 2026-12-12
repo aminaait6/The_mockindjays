@@ -28,7 +28,7 @@ import { pageHead } from "@/lib/seo";
 import { company as t, fields, processTypeLabels, ui } from "@/lib/texts";
 
 export const Route = createFileRoute("/dashboard/company/batches/$batchId")({
-  head: () => pageHead(t.batch.subtitle, t.batch.subtitle),
+  head: () => pageHead(t.production.title),
   component: BatchDetail,
 });
 
@@ -45,7 +45,6 @@ export function BatchDetailView({ batchId }: { batchId: string }) {
   return (
     <DashLayout
       title={query.data ? t.batch.title(query.data.batch_code) : t.production.title}
-      subtitle={t.batch.subtitle}
       actions={
         <Button variant="outline" className="rounded-full" asChild>
           <Link to="/dashboard/company/production">{t.production.title}</Link>
@@ -174,9 +173,6 @@ function Body({ batch }: { batch: BatchDetailOut }) {
           )}
           {batch.status !== "completed" && (
             <p className="self-center text-xs text-muted-foreground">{t.batch.forwardOnly}</p>
-          )}
-          {batch.status === "completed" && (
-            <p className="self-center text-xs text-muted-foreground">{t.batch.completedHint}</p>
           )}
         </div>
       </Panel>

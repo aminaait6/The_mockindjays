@@ -19,9 +19,10 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.ai import impact as impact_engine
-from app.core.deps import get_current_user, require_role
+from app.core.deps import RequestLang, get_current_user, require_role
 from app.core.enums import UserRole
 from app.core.errors import ApiError, ErrorCode
+from app.core.i18n import DEFAULT_LANG, Lang, t, translate_stored
 from app.db.session import get_db
 from app.models.core import User, Wilaya
 from app.models.market import EmissionFactor, ImpactRecord
@@ -41,10 +42,9 @@ CODE_TRANSACTION_NOT_COMPLETED = "TRANSACTION_NOT_COMPLETED"
 #: Business rule 13.12: a wilaya is published only above this many contributors.
 MIN_CONTRIBUTORS_PER_WILAYA = 3
 
-NOTE_NO_DATA = "Aucune transaction terminée enregistrée pour cette période."
-NOTE_ANONYMISED = (
-    f"Les wilayas de moins de {MIN_CONTRIBUTORS_PER_WILAYA} contributeurs ne sont pas "
-    "affichees, afin qu'aucun agriculteur ne puisse etre identifie."
+NOTE_NO_DATA = t(DEFAULT_LANG, "impact.no_data")
+NOTE_ANONYMISED = t(DEFAULT_LANG, "impact.anonymised").format(
+    min=MIN_CONTRIBUTORS_PER_WILAYA
 )
 
 
@@ -110,8 +110,14 @@ def build_impact_record(
     return record
 
 
-def _report_out(record: ImpactRecord, db: Session) -> ImpactReportOut:
-    """An impact report as stored, with its notes and assumptions."""
+def _report_out(
+    record: ImpactRecord, db: Session, lang: Lang = DEFAULT_LANG
+) -> ImpactReportOut:
+    """An impact report as stored, with its notes and assumptions.
+
+    The notes were computed in French when the transaction completed and
+    written to the row, so they are translated here rather than recomputed.
+    """
     batch_code = None
     if record.batch_id is not None:
         from app.models.market import ProductionBatch
@@ -135,7 +141,7 @@ def _report_out(record: ImpactRecord, db: Session) -> ImpactReportOut:
             factor_source=factor.source_text if factor else impact_engine.NO_SOURCE,
         ),
         fertilizer_substitution=substitution,
-        notes=list(record.assumptions or []),
+        notes=[translate_stored(lang, note) for note in (record.assumptions or [])],
     )
 
 
@@ -145,6 +151,7 @@ def my_impact(
     to_date: dt.date | None = Query(default=None, alias="to"),
     current_user: User = Depends(require_role(UserRole.farmer, UserRole.company)),
     db: Session = Depends(get_db),
+    lang: RequestLang = DEFAULT_LANG,
 ) -> ImpactSummaryOut:
     """Cumulative indicators of the calling actor (RF-I2)."""
     stmt = select(
@@ -160,9 +167,9 @@ def my_impact(
     stmt = _between(stmt, from_date, to_date)
 
     count, valorised, diverted, co2e = db.execute(stmt).one()
-    notes = [impact_engine.NOTE_DISPOSAL_DECLARATIVE, impact_engine.NOTE_INDICATIVE]
+    notes = [t(lang, "impact.disposal_declarative"), t(lang, "impact.indicative")]
     if not count:
-        notes.insert(0, NOTE_NO_DATA)
+        notes.insert(0, t(lang, "impact.no_data"))
     return ImpactSummaryOut(
         from_date=from_date,
         to_date=to_date,
@@ -179,6 +186,7 @@ def national_impact(
     from_date: dt.date | None = Query(default=None, alias="from"),
     to_date: dt.date | None = Query(default=None, alias="to"),
     db: Session = Depends(get_db),
+    lang: RequestLang = DEFAULT_LANG,
 ) -> NationalImpactOut:
     """Public dashboard, aggregated and anonymised (RF-I3, rule 13.12)."""
     contributors_stmt = _between(
@@ -220,9 +228,13 @@ def national_impact(
             )
         )
 
-    notes = [NOTE_ANONYMISED, impact_engine.NOTE_DISPOSAL_DECLARATIVE, impact_engine.NOTE_INDICATIVE]
+    notes = [
+        t(lang, "impact.anonymised").format(min=MIN_CONTRIBUTORS_PER_WILAYA),
+        t(lang, "impact.disposal_declarative"),
+        t(lang, "impact.indicative"),
+    ]
     if not items:
-        notes.insert(0, NOTE_NO_DATA)
+        notes.insert(0, t(lang, "impact.no_data"))
     return NationalImpactOut(
         from_date=from_date,
         to_date=to_date,
@@ -237,6 +249,7 @@ def offer_impact(
     offer_id: int,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    lang: RequestLang = DEFAULT_LANG,
 ) -> ImpactReportOut:
     """Impact report of one transaction, for its actors and for an admin.
 
@@ -255,6 +268,8 @@ def offer_impact(
             f"Aucun rapport d'impact pour l'offre {offer_id} : un rapport existe une fois la "
             "collecte 'collectee' et la matiere utilisee dans un lot (regle metier 13.11).",
             code=CODE_TRANSACTION_NOT_COMPLETED,
+            en=f"No impact report for offer {offer_id}: a report exists once the collection "
+               "is 'collected' and the material is used in a batch.",
         )
 
     concerned = current_user.id in {record.supplier_user_id, record.company_user_id}
@@ -263,8 +278,9 @@ def offer_impact(
             status.HTTP_403_FORBIDDEN,
             "Ce rapport d'impact concerne les acteurs d'une autre transaction",
             code=ErrorCode.FORBIDDEN,
+            en="This impact report belongs to another transaction",
         )
-    return _report_out(record, db)
+    return _report_out(record, db, lang)
 
 
 def _between(stmt, from_date: dt.date | None, to_date: dt.date | None):

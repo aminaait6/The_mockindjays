@@ -53,7 +53,10 @@ def get_passport(slug: str, db: Session = Depends(get_db)) -> PassportOut:
         select(FertilizerProduct).where(FertilizerProduct.passport_slug == slug)
     ).scalar_one_or_none()
     if product is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Passeport inconnu", code=ErrorCode.NOT_FOUND)
+        raise ApiError(
+            status.HTTP_404_NOT_FOUND, "Passeport inconnu", code=ErrorCode.NOT_FOUND,
+            en="Unknown passport",
+        )
 
     batch = product.batch
     notes = [NOTE_MASKED]

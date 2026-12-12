@@ -20,7 +20,7 @@ import { pageHead } from "@/lib/seo";
 import { company as t } from "@/lib/texts";
 
 export const Route = createFileRoute("/dashboard/company/impact")({
-  head: () => pageHead(t.impact.title, t.impact.subtitle),
+  head: () => pageHead(t.impact.title),
   component: CompanyImpact,
 });
 
@@ -28,7 +28,7 @@ function CompanyImpact() {
   const mine = useQuery({ queryKey: keys.impactMe(), queryFn: () => api.myImpact() });
 
   return (
-    <DashLayout title={t.impact.title} subtitle={t.impact.subtitle}>
+    <DashLayout title={t.impact.title}>
       <QueryState
         isPending={mine.isPending}
         error={mine.error}

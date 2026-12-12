@@ -40,7 +40,7 @@ import { company as t, fields, ui } from "@/lib/texts";
 const RUNNING_ROWS = 5;
 
 export const Route = createFileRoute("/dashboard/company/")({
-  head: () => pageHead(t.matches.title, t.matches.subtitle),
+  head: () => pageHead(t.home.runningTitle),
   component: CompanyHome,
 });
 
@@ -113,25 +113,17 @@ function CompanyHome() {
           <StatCard
             label={t.home.newMatches}
             value={criteriaMissing ? "—" : String(matches.data?.total ?? 0)}
-            hint={t.home.newMatchesHint}
             icon={Network}
           />
           <StatCard
             label={t.home.activeBatches}
             value={String(activeBatches.length)}
-            hint={t.home.activeBatchesHint}
             icon={Factory}
           />
-          <StatCard
-            label={t.home.stock}
-            value={formatKg(stock)}
-            hint={t.home.stockHint}
-            icon={Package}
-          />
+          <StatCard label={t.home.stock} value={formatKg(stock)} icon={Package} />
           <StatCard
             label={t.home.ordersToHandle}
             value={String(placed.length)}
-            hint={t.home.ordersHint}
             icon={ClipboardList}
           />
         </div>
@@ -160,7 +152,6 @@ function RunningProduction({ batches, pending }: { batches: BatchOut[]; pending:
   return (
     <Panel
       title={t.home.runningTitle}
-      description={t.home.runningSubtitle}
       action={
         <Button variant="ghost" size="sm" asChild>
           <Link to="/dashboard/company/production">{t.home.runningManage} →</Link>
@@ -171,7 +162,6 @@ function RunningProduction({ batches, pending }: { batches: BatchOut[]; pending:
         <EmptyState
           icon={Factory}
           title={t.home.runningEmpty.title}
-          text={t.home.runningEmpty.text}
           action={{ label: t.home.runningCreate, to: "/dashboard/company/production" }}
         />
       ) : (
@@ -243,7 +233,6 @@ function NextCollection({ offer, pending }: { offer: OfferOut | undefined; pendi
           <EmptyState
             icon={Truck}
             title={t.home.nextCollectionEmpty.title}
-            text={t.home.nextCollectionEmpty.text}
             action={{ label: t.home.nextCollectionCta, to: "/dashboard/company/offers" }}
           />
         )}

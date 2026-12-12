@@ -2,7 +2,8 @@
  * Mounting a real page in jsdom, the way the browser does.
  *
  * `openPage` mounts one page component under a synthetic router, with a real
- * session and a real query client, so the page's own requests go to the API.
+ * session, a real query client and the language provider, so the page's own
+ * requests go to the API and its copy comes from the active language.
  * A page that takes a URL parameter exports its body as a view component
  * taking that parameter as a prop, so it mounts here too: the generated route
  * tree cannot be mounted in jsdom, because its root route renders a whole
@@ -26,6 +27,7 @@ import { it } from "vitest";
 import { API_URL, api, setToken } from "@/lib/api";
 import type { UserRole } from "@/lib/api-types";
 import { AuthProvider } from "@/lib/auth";
+import { LanguageProvider } from "@/lib/i18n";
 
 export const PASSWORD = "Demo2026!";
 
@@ -111,12 +113,14 @@ export async function openPage(email: string | null, component: () => React.Reac
   });
 
   render(
-    <QueryClientProvider client={newQueryClient()}>
-      <AuthProvider>
-        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-        <RouterProvider router={router as any} />
-      </AuthProvider>
-    </QueryClientProvider>,
+    <LanguageProvider>
+      <QueryClientProvider client={newQueryClient()}>
+        <AuthProvider>
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+          <RouterProvider router={router as any} />
+        </AuthProvider>
+      </QueryClientProvider>
+    </LanguageProvider>,
   );
 
   return router;

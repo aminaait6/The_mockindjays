@@ -29,7 +29,7 @@ import { pageHead } from "@/lib/seo";
 import { admin as t, fields, productClassLabels } from "@/lib/texts";
 
 export const Route = createFileRoute("/dashboard/admin/lab")({
-  head: () => pageHead(t.lab.title, t.lab.subtitle),
+  head: () => pageHead(t.lab.title),
   component: AdminLab,
 });
 
@@ -48,7 +48,7 @@ function AdminLab() {
   return (
     <DashLayout
       title={t.lab.title}
-      subtitle={t.lab.subtitle}
+
       actions={
         <div className="flex gap-2">
           <Button

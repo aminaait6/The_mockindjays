@@ -24,22 +24,19 @@ import logging
 from dataclasses import dataclass, field
 
 from app.core.config import settings
+from app.core.i18n import DEFAULT_LANG, Lang, t
 
 logger = logging.getLogger(__name__)
 
 #: Shown on every recommendation (RF-T5).
-DISCLAIMER = (
-    "Suggestion à vérifier. Ce n'est pas une prescription : aucune dose "
-    "d'application n'est donnée ; référez-vous à l'étiquette du produit et aux "
-    "services de vulgarisation agricole."
-)
+#: French wording, kept as constants because the API schema examples and the
+#: tests read them. `app.core.i18n` holds each string and its English twin.
+DISCLAIMER = t(DEFAULT_LANG, "advisor.disclaimer")
 
-FLAG_LAB_NOT_VERIFIED = "PV de laboratoire non vérifié"
-FLAG_CROP_REFERENCE_UNVERIFIED = (
-    "données de référence de la culture non vérifiées : indicatif"
-)
-FLAG_SOIL_UNKNOWN = "valeurs du sol inconnues : recommandation moins précise"
-FLAG_SALINITY_RISK = "risque de salinité pour cette culture"
+FLAG_LAB_NOT_VERIFIED = t(DEFAULT_LANG, "advisor.flag_lab_not_verified")
+FLAG_CROP_REFERENCE_UNVERIFIED = t(DEFAULT_LANG, "advisor.flag_crop_unverified")
+FLAG_SOIL_UNKNOWN = t(DEFAULT_LANG, "advisor.flag_soil_unknown")
+FLAG_SALINITY_RISK = t(DEFAULT_LANG, "advisor.flag_salinity_risk")
 
 #: Sentence used when the LLM is unavailable or its output is rejected.
 _TEMPLATE_JOIN = " "
@@ -152,52 +149,58 @@ def salinity_is_risky(product_ec_ds_m: float, rule: CropRule, soil: SoilValues |
     return product_ec_ds_m > threshold
 
 
-def _nitrogen_score(product: ProductFacts, rule: CropRule) -> tuple[float, str | None, str | None]:
+def _nitrogen_score(
+    product: ProductFacts, rule: CropRule, lang: Lang = DEFAULT_LANG
+) -> tuple[float, str | None, str | None]:
     """Score, reason for, reason against — on nitrogen supply only."""
     wanted = {"low": 0.6, "medium": 1.2, "high": 2.0}.get(rule.nitrogen_demand, 1.2)
     ratio = product.n_pct / wanted if wanted > 0 else 0.0
     if ratio >= 1:
-        return 1.0, "Teneur en azote conforme aux besoins de cette culture", None
+        return 1.0, t(lang, "advisor.n_enough"), None
     if ratio >= 0.5:
         return (
             0.6,
-            "Apport partiel en azote",
-            "Ne couvre pas a lui seul les besoins en azote de cette culture",
+            t(lang, "advisor.n_partial_for"),
+            t(lang, "advisor.n_partial_against"),
         )
     return (
         0.2,
         None,
-        "Faible teneur en azote : ne remplace pas un engrais azote",
+        t(lang, "advisor.n_low"),
     )
 
 
 def _organic_matter_score(
-    product: ProductFacts, rule: CropRule, soil: SoilValues
+    product: ProductFacts, rule: CropRule, soil: SoilValues, lang: Lang = DEFAULT_LANG
 ) -> tuple[float, str | None, str | None]:
     """Score, reason for, reason against — on organic matter input."""
     priority = {"low": 0.4, "medium": 0.7, "high": 1.0}.get(rule.organic_matter_priority, 0.7)
     if product.organic_matter_pct >= 25:
-        reason = "Apport important en matière organique"
+        reason = t(lang, "advisor.om_high")
         if soil.organic_matter_pct is not None and soil.organic_matter_pct < 1.5:
-            reason = "Apport en matière organique adapté à un sol pauvre"
+            reason = t(lang, "advisor.om_poor_soil")
         return priority, reason, None
     if product.organic_matter_pct >= 10:
-        return priority * 0.6, "Apport modéré en matière organique", None
-    return priority * 0.2, None, "Peu de matière organique : effet limité sur la structure du sol"
+        return priority * 0.6, t(lang, "advisor.om_medium"), None
+    return priority * 0.2, None, t(lang, "advisor.om_low")
 
 
-def _ph_reasons(product: ProductFacts, soil: SoilValues) -> tuple[str | None, str | None]:
+def _ph_reasons(
+    product: ProductFacts, soil: SoilValues, lang: Lang = DEFAULT_LANG
+) -> tuple[str | None, str | None]:
     """Reason for / against on pH, only when the soil pH is known."""
     if soil.ph is None:
         return None, None
     if soil.ph >= 8.0 and product.ph >= 8.0:
-        return None, "Produit alcalin sur un sol déjà alcalin"
+        return None, t(lang, "advisor.ph_alkaline_on_alkaline")
     if soil.ph <= 6.0 and product.ph >= 7.0:
-        return "Produit legerement alcalin, utile sur un sol acide", None
+        return t(lang, "advisor.ph_alkaline_on_acid"), None
     return None, None
 
 
-def score_product(product: ProductFacts, rule: CropRule, soil: SoilValues) -> Advice:
+def score_product(
+    product: ProductFacts, rule: CropRule, soil: SoilValues, lang: Lang = DEFAULT_LANG
+) -> Advice:
     """Score one product for one crop and soil. Agronomy only.
 
     Price and origin are deliberately absent from the score: business rule
@@ -205,21 +208,21 @@ def score_product(product: ProductFacts, rule: CropRule, soil: SoilValues) -> Ad
     """
     advice = Advice(product=product, score=0.0)
 
-    nitrogen, n_for, n_against = _nitrogen_score(product, rule)
-    organic, om_for, om_against = _organic_matter_score(product, rule, soil)
-    ph_for, ph_against = _ph_reasons(product, soil)
+    nitrogen, n_for, n_against = _nitrogen_score(product, rule, lang)
+    organic, om_for, om_against = _organic_matter_score(product, rule, soil, lang)
+    ph_for, ph_against = _ph_reasons(product, soil, lang)
 
     # Weights are visible and editable (IA-2/IA-4: parameters shown).
     score = 0.45 * organic + 0.35 * nitrogen
 
     if salinity_is_risky(product.ec_ds_m, rule, soil):
         advice.reasons_against.append(
-            f"Conductivité électrique de {product.ec_ds_m} dS/m élevée pour cette culture"
+            t(lang, "advisor.ec_high").format(ec=product.ec_ds_m)
         )
-        advice.flags.append(FLAG_SALINITY_RISK)
+        advice.flags.append(t(lang, "advisor.flag_salinity_risk"))
     else:
         score += 0.20
-        advice.reasons_for.append("Salinité compatible avec cette culture")
+        advice.reasons_for.append(t(lang, "advisor.ec_ok"))
 
     for reason in (om_for, n_for, ph_for):
         if reason:
@@ -229,14 +232,12 @@ def score_product(product: ProductFacts, rule: CropRule, soil: SoilValues) -> Ad
             advice.reasons_against.append(reason)
 
     if not product.lab_verified:
-        advice.flags.append(FLAG_LAB_NOT_VERIFIED)
-        advice.reasons_against.append(
-            "PV de laboratoire non vérifié : composition à confirmer"
-        )
+        advice.flags.append(t(lang, "advisor.flag_lab_not_verified"))
+        advice.reasons_against.append(t(lang, "advisor.lab_unverified_reason"))
     if not rule.verified:
-        advice.flags.append(FLAG_CROP_REFERENCE_UNVERIFIED)
+        advice.flags.append(t(lang, "advisor.flag_crop_unverified"))
     if not soil.is_known:
-        advice.flags.append(FLAG_SOIL_UNKNOWN)
+        advice.flags.append(t(lang, "advisor.flag_soil_unknown"))
 
     advice.score = round(min(1.0, max(0.0, score)), 2)
     return advice
@@ -247,6 +248,7 @@ def rank_products(
     rule: CropRule,
     soil: SoilValues | None = None,
     buyer_wilaya: str | None = None,
+    lang: Lang = DEFAULT_LANG,
 ) -> list[Advice]:
     """Rank products for a crop: best agronomic fit first.
 
@@ -256,7 +258,7 @@ def rank_products(
     is moved to the front (IA-4, CA-8).
     """
     soil = soil or SoilValues()
-    advices = [score_product(product, rule, soil) for product in products]
+    advices = [score_product(product, rule, soil, lang) for product in products]
 
     def sort_key(advice: Advice) -> tuple:
         local = advice.product.wilaya is not None and advice.product.wilaya == buyer_wilaya
@@ -282,21 +284,21 @@ def rank_products(
 # --------------------------------------------------------------------------- #
 # Wording: template first, LLM only as a rewrite of these facts
 # --------------------------------------------------------------------------- #
-def template_explanation(advice: Advice) -> str:
+def template_explanation(advice: Advice, lang: Lang = DEFAULT_LANG) -> str:
     """Deterministic sentence built only from the computed reasons."""
     parts: list[str] = []
     product = advice.product
     if advice.reasons_for:
         parts.append(f"{product.name}: {advice.reasons_for[0].lower()}.")
     else:
-        parts.append(f"{product.name} : aucun avantage net pour cette culture.")
+        parts.append(t(lang, "advisor.no_benefit").format(product=product.name))
     if advice.reasons_against:
-        parts.append(f"En revanche, {advice.reasons_against[0].lower()}.")
-    if FLAG_LAB_NOT_VERIFIED in advice.flags:
-        parts.append("Son PV de laboratoire n'est pas encore vérifié.")
-    parts.append(
-        "Aucune dose d'application : référez-vous à l'étiquette et à la vulgarisation agricole."
-    )
+        parts.append(
+            t(lang, "advisor.however").format(reason=advice.reasons_against[0].lower())
+        )
+    if t(lang, "advisor.flag_lab_not_verified") in advice.flags:
+        parts.append(t(lang, "advisor.lab_pending_sentence"))
+    parts.append(t(lang, "advisor.no_dose"))
     return _TEMPLATE_JOIN.join(parts)
 
 
@@ -351,7 +353,7 @@ def _call_llm(prompt: str) -> str:
     return response.text or ""
 
 
-def reword(advice: Advice, crop_code: str) -> str:
+def reword(advice: Advice, crop_code: str, lang: Lang = DEFAULT_LANG) -> str:
     """Ask the LLM to reword the computed facts; fall back to the template.
 
     The model gets the facts as data and is told to add nothing. Its answer is
@@ -359,13 +361,16 @@ def reword(advice: Advice, crop_code: str) -> str:
     contains a number that is not already in the facts (SRS 6: "no new numbers
     in the text"). AI calls are capped at 10 s (SRS 7).
     """
-    fallback = template_explanation(advice)
+    fallback = template_explanation(advice, lang)
     if not llm_is_configured():
         return fallback
 
+    # The facts handed over are already in `lang`, and the model is told to
+    # answer in the same language rather than translate anything itself.
+    answer_in = "francais" if lang == "fr" else "anglais"
     prompt = (
         "Tu reformules des faits agronomiques en un court paragraphe destine a un "
-        "agriculteur algerien. Reponds en francais.\n"
+        f"agriculteur algerien. Reponds en {answer_in}.\n"
         "Regles : utilise UNIQUEMENT les faits donnes ; n'ajoute aucun chiffre, aucune "
         "dose, aucune affirmation nouvelle ; ne dis jamais que le produit est sur ou "
         "valide ; deux ou trois phrases au maximum ; termine en renvoyant a l'etiquette "

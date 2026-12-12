@@ -46,7 +46,7 @@ const STAGES: CropStage[] = ["planting", "vegetative", "flowering", "fruiting", 
 const IRRIGATIONS: Irrigation[] = ["drip", "sprinkler", "flood", "rainfed"];
 
 export const Route = createFileRoute("/dashboard/farmer/advisor")({
-  head: () => pageHead(t.advisor.title, t.advisor.subtitle),
+  head: () => pageHead(t.advisor.title),
   component: Advisor,
 });
 
@@ -72,7 +72,7 @@ function Advisor() {
   });
 
   return (
-    <DashLayout title={t.advisor.title} subtitle={t.advisor.subtitle}>
+    <DashLayout title={t.advisor.title}>
       <div className="grid gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
         <form
           onSubmit={(event) => {
@@ -178,7 +178,7 @@ function Advisor() {
           )}
 
           {!ask.isPending && advice == null && (
-            <EmptyState icon={Sparkles} title={t.advisor.title} text={t.advisor.subtitle} />
+            <EmptyState icon={Sparkles} title={t.advisor.title} />
           )}
 
           {!ask.isPending && advice != null && advice.length > 0 && (

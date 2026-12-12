@@ -44,7 +44,7 @@ export const Route = createFileRoute("/register")({
     const role = search["role"];
     return PUBLIC_ROLES.includes(role as UserRole) ? { role: role as UserRole } : {};
   },
-  head: () => pageHead(t.register.stepRole.title, t.register.stepRole.text),
+  head: () => pageHead(t.register.stepRole.title),
   component: Register,
 });
 
@@ -96,7 +96,6 @@ function Register() {
   });
 
   const title = step === 1 ? t.register.stepRole.title : t.register.stepAccount.title;
-  const text = step === 1 ? t.register.stepRole.text : t.register.stepAccount.text;
 
   function submitAccount(event: React.FormEvent) {
     event.preventDefault();
@@ -104,7 +103,7 @@ function Register() {
   }
 
   return (
-    <AuthShell title={title} text={text}>
+    <AuthShell title={title}>
       {step === 1 && (
         <div className="space-y-3">
           {roleCards.map((card) => (

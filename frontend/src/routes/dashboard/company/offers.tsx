@@ -35,7 +35,7 @@ import { collectionStatusLabels, company as t, fields, offerStatusLabels, ui } f
 const STATUSES: OfferStatus[] = ["pending", "accepted", "rejected", "withdrawn"];
 
 export const Route = createFileRoute("/dashboard/company/offers")({
-  head: () => pageHead(t.offers.title, t.offers.subtitle),
+  head: () => pageHead(t.offers.title),
   component: CompanyOffers,
 });
 
@@ -52,7 +52,7 @@ function CompanyOffers() {
   return (
     <DashLayout
       title={t.offers.title}
-      subtitle={t.offers.subtitle}
+
       actions={
         <Select
           value={status}
@@ -85,7 +85,6 @@ function CompanyOffers() {
           <EmptyState
             icon={Handshake}
             title={t.offers.empty.title}
-            text={t.offers.empty.text}
             action={{ label: t.offers.empty.cta, to: "/dashboard/company/matches" }}
           />
         }

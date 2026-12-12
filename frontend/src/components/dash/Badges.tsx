@@ -141,7 +141,7 @@ export function Notice({
 }: {
   tone?: "warning" | "danger" | "info" | undefined;
   title?: string | undefined;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   const style =
     tone === "danger"
@@ -160,7 +160,7 @@ export function Notice({
       />
       <div className="min-w-0">
         {title && <p className="font-semibold">{title}</p>}
-        <div className={title ? "mt-0.5" : undefined}>{children}</div>
+        {children ? <div className={title ? "mt-0.5" : undefined}>{children}</div> : null}
       </div>
     </div>
   );

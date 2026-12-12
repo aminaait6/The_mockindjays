@@ -32,7 +32,7 @@ import { buyer as t, fields, orderStatusLabels, ui } from "@/lib/texts";
 const STATUSES: OrderStatus[] = ["placed", "confirmed", "delivered", "cancelled"];
 
 export const Route = createFileRoute("/dashboard/farmer/orders")({
-  head: () => pageHead(t.orders.title, t.orders.subtitle),
+  head: () => pageHead(t.orders.title),
   component: BuyerOrders,
 });
 
@@ -49,7 +49,6 @@ function BuyerOrders() {
   return (
     <DashLayout
       title={t.orders.title}
-      subtitle={t.orders.subtitle}
       actions={
         <Select
           value={status}
@@ -82,7 +81,6 @@ function BuyerOrders() {
           <EmptyState
             icon={ClipboardList}
             title={t.orders.empty.title}
-            text={t.orders.empty.text}
             action={{ label: t.orders.empty.cta, to: "/dashboard/farmer/advisor" }}
           />
         }

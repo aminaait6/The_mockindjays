@@ -60,11 +60,7 @@ export function CompanyProducts() {
   const completed = (batches.data?.items ?? []).filter((batch) => batch.status === "completed");
 
   return (
-    <Panel
-      title={t.products.title}
-      description={t.products.subtitle}
-      action={<PublishDialog batches={completed} />}
-    >
+    <Panel title={t.products.title} action={<PublishDialog batches={completed} />}>
       <QueryState
         isPending={products.isPending || batches.isPending}
         error={products.error ?? batches.error}
@@ -75,7 +71,6 @@ export function CompanyProducts() {
           <EmptyState
             icon={Package}
             title={t.products.empty.title}
-            text={t.products.empty.text}
             action={{ label: t.products.empty.cta, to: "/dashboard/company/production" }}
           />
         }

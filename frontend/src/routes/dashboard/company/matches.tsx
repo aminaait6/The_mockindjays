@@ -58,7 +58,7 @@ const MATCH_LIMIT = 100;
 const FALLBACK_RADIUS_KM = 200;
 
 export const Route = createFileRoute("/dashboard/company/matches")({
-  head: () => pageHead(t.matches.title, t.matches.subtitle),
+  head: () => pageHead(t.matches.title),
   component: Matches,
 });
 
@@ -117,10 +117,9 @@ function Matches() {
 
   if (criteriaMissing) {
     return (
-      <DashLayout title={t.matches.title} subtitle={t.matches.subtitle}>
+      <DashLayout title={t.matches.title}>
         <Notice tone="warning" title={t.matches.missingCriteria.title}>
-          <p>{t.matches.missingCriteria.text}</p>
-          <p className="mt-3">
+          <p>
             <Button asChild className="min-h-11 rounded-full">
               <Link to="/dashboard/company/onboarding">{t.matches.missingCriteria.cta}</Link>
             </Button>
@@ -131,7 +130,7 @@ function Matches() {
   }
 
   return (
-    <DashLayout title={t.matches.title} subtitle={t.matches.subtitle}>
+    <DashLayout title={t.matches.title}>
       <Panel
         title={t.matches.filtersTitle}
         action={
@@ -269,7 +268,7 @@ function RadarPanel({ category }: { category: string }) {
   });
 
   return (
-    <Panel title={t.matches.radarTitle} description={t.matches.radarSubtitle}>
+    <Panel title={t.matches.radarTitle}>
       <div className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-sm font-medium">{t.matches.radarRadius}</span>

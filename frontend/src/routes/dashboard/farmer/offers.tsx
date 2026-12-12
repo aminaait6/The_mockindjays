@@ -28,7 +28,7 @@ import { collectionStatusLabels, fields, supplier as t } from "@/lib/texts";
 const COLLECTION_FLOW: CollectionStatus[] = ["pending", "scheduled", "collected"];
 
 export const Route = createFileRoute("/dashboard/farmer/offers")({
-  head: () => pageHead(t.offers.title, t.offers.subtitle),
+  head: () => pageHead(t.offers.title),
   component: SupplierOffers,
 });
 
@@ -49,7 +49,7 @@ function SupplierOffers() {
   );
 
   return (
-    <DashLayout title={t.offers.title} subtitle={t.offers.subtitle}>
+    <DashLayout title={t.offers.title}>
       <QueryState
         isPending={query.isPending}
         error={query.error}
@@ -60,14 +60,13 @@ function SupplierOffers() {
           <EmptyState
             icon={Handshake}
             title={t.offers.empty.title}
-            text={t.offers.empty.text}
             action={{ label: t.offers.empty.cta, to: "/dashboard/farmer/listings" }}
           />
         }
       >
         <div className="space-y-6">
           {pending.length > 0 && (
-            <Panel title={t.offers.title} description={t.offers.subtitle}>
+            <Panel title={t.offers.title}>
               <ul className="space-y-3">
                 {pending.map((offer) => (
                   <li key={offer.id}>

@@ -417,7 +417,7 @@ def test_the_reply_and_its_cards_come_back_to_the_browser(
     client: TestClient, db_session: Session, auth_headers, with_key, monkeypatch
 ):
     """A whole exchange, with the provider replaced by a fixed answer."""
-    def _fake(db, user, history, tools, image, content_type, deadline):
+    def _fake(db, user, history, tools, image, content_type, deadline, lang="fr"):
         result = assistant.tool_my_offers_status(db, user)
         return assistant.AssistantReply(reply="Voici vos offres.", cards=result.cards)
 

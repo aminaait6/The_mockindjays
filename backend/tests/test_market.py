@@ -939,7 +939,7 @@ def test_score_gives_reasons_both_ways_and_never_a_dose() -> None:
     assert 0.0 <= advice.score <= 1.0
 
     text = advisor.template_explanation(advice)
-    assert "Aucune dose d'application" in text
+    assert "Aucune dose" in text
     assert "sûr" not in text.lower() and "validé" not in text.lower()
 
 
@@ -1149,8 +1149,13 @@ def test_ca8_recommendation_ranks_with_reasons_and_never_puts_unverified_first(
     assert first["role"] == "amendment"
     assert advisor.FLAG_CROP_REFERENCE_UNVERIFIED in first["flags"]
     for item in advice:
-        assert "Aucune dose d'application" in item["explanation"]
+        # `explanation` is the LLM's paraphrase when a key is configured, so it
+        # is not a string to pin: the no-dose promise is asserted on the
+        # template, which the engine always produces, and on `disclaimer`,
+        # which the API sets itself.
+        assert "étiquette" in item["explanation"].lower()
         assert "suggestion à vérifier" in item["disclaimer"].lower()
+        assert "aucune dose" in item["disclaimer"].lower()
 
 
 def test_advise_uses_the_saved_soil_when_none_is_sent(
@@ -1649,7 +1654,7 @@ def test_ca12_impact_report_end_to_end(
     assert body["fertilizer_substitution"] is None
 
     lines = (body.get("assumptions") or []) + (body.get("notes") or [])
-    assert any("déclaré par l'agriculteur" in line for line in lines)
+    assert any("déclaré" in line for line in lines)
     assert any("Estimations indicatives" in line for line in lines)
 
 
@@ -1679,7 +1684,7 @@ def test_impact_report_is_served_to_its_actors(
     }
     assert body["fertilizer_substitution"] is None
     assert any("composition non vérifiée" in note for note in body["notes"])
-    assert any("ne le vérifie pas" in note for note in body["notes"])
+    assert any("non vérifié" in note for note in body["notes"])
 
     stranger = client.get("/api/v1/impact/offers/31", headers=auth_headers(COMPANY_B))
     assert stranger.status_code == 403

@@ -25,7 +25,7 @@ import { pageHead } from "@/lib/seo";
 import { passport as t, productClassLabels } from "@/lib/texts";
 
 export const Route = createFileRoute("/passport/$slug")({
-  head: () => pageHead(t.eyebrow, t.subtitle),
+  head: () => pageHead(t.eyebrow),
   component: PassportPage,
 });
 
@@ -55,7 +55,6 @@ export function PassportView({ slug }: { slug: string }) {
       <PageHeader
         eyebrow={t.eyebrow}
         title={query.data ? t.title(query.data.batch_code) : t.eyebrow}
-        text={t.subtitle}
       />
       <section className="mx-auto max-w-5xl px-6 py-16">
         {query.isPending && <LoadingRows rows={5} />}
@@ -208,11 +207,7 @@ function PassportBody({ data, slug }: { data: PassportOut; slug: string }) {
             {data.quality.lab.verified_at && ` · ${formatDate(data.quality.lab.verified_at)}`}
           </span>
         </div>
-        {!data.quality.lab.verified && (
-          <Notice tone="warning" title={t.labUnverified}>
-            <p>{t.subtitle}</p>
-          </Notice>
-        )}
+        {!data.quality.lab.verified && <Notice tone="warning" title={t.labUnverified} />}
       </Stage>
 
       {/* 5 — Destination */}

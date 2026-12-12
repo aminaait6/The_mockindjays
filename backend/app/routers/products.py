@@ -116,12 +116,16 @@ async def publish_product(
     """
     batch = db.get(ProductionBatch, batch_id)
     if batch is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Lot introuvable", code=ErrorCode.NOT_FOUND)
+        raise ApiError(
+            status.HTTP_404_NOT_FOUND, "Lot introuvable", code=ErrorCode.NOT_FOUND,
+            en="Batch not found",
+        )
     if batch.company_user_id != company.id:
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
             "Ce lot appartient à une autre entreprise",
             code=ErrorCode.FORBIDDEN,
+            en="This batch belongs to another company",
         )
     if batch.status is not BatchStatus.completed:
         raise ApiError(
@@ -129,6 +133,8 @@ async def publish_product(
             "Un produit ne peut être publié que depuis un lot terminé ; celui-ci est "
             f"'{batch.status.value}'",
             code=CODE_BATCH_NOT_COMPLETED,
+            en="A product can only be published from a completed batch; this one is "
+               f"'{batch.status.value}'",
         )
 
     # Read at most one byte over the limit, so an oversized file is refused
@@ -142,11 +148,13 @@ async def publish_product(
                 status.HTTP_413_CONTENT_TOO_LARGE,
                 f"Le PV de laboratoire ne doit pas dépasser {storage.MAX_PDF_BYTES // (1024 * 1024)} Mo",
                 code=ErrorCode.FILE_TOO_LARGE,
+                en=f"The lab report must not exceed {storage.MAX_PDF_BYTES // (1024 * 1024)} MB",
             ) from None
         raise ApiError(
             status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
             "Le PV de laboratoire doit être un fichier PDF",
             code=ErrorCode.UNSUPPORTED_MEDIA_TYPE,
+            en="The lab report must be a PDF file",
         ) from None
 
     slug = _new_passport_slug(batch.batch_code)
@@ -162,6 +170,7 @@ async def publish_product(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
             f"Impossible d'enregistrer le PV de laboratoire : {exc}",
             code=ErrorCode.SERVER_ERROR,
+            en=f"Could not save the lab report: {exc}",
         ) from exc
 
     product = FertilizerProduct(
@@ -238,7 +247,10 @@ def get_product(
     """Product sheet: composition, laboratory status, passport link (RF-A5)."""
     product = db.get(FertilizerProduct, product_id)
     if product is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Produit introuvable", code=ErrorCode.NOT_FOUND)
+        raise ApiError(
+            status.HTTP_404_NOT_FOUND, "Produit introuvable", code=ErrorCode.NOT_FOUND,
+            en="Product not found",
+        )
     return product_out(product)
 
 
@@ -252,12 +264,16 @@ def update_product(
     """The owning company updates price and stock (RF-E9)."""
     product = db.get(FertilizerProduct, product_id)
     if product is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Produit introuvable", code=ErrorCode.NOT_FOUND)
+        raise ApiError(
+            status.HTTP_404_NOT_FOUND, "Produit introuvable", code=ErrorCode.NOT_FOUND,
+            en="Product not found",
+        )
     if product.company_user_id != company.id:
         raise ApiError(
             status.HTTP_403_FORBIDDEN,
             "Ce produit appartient à une autre entreprise",
             code=ErrorCode.FORBIDDEN,
+            en="This product belongs to another company",
         )
 
     changes = payload.model_dump(exclude_unset=True, exclude_none=True)
@@ -288,7 +304,10 @@ def verify_lab_report(
     """
     product = db.get(FertilizerProduct, product_id)
     if product is None:
-        raise ApiError(status.HTTP_404_NOT_FOUND, "Produit introuvable", code=ErrorCode.NOT_FOUND)
+        raise ApiError(
+            status.HTTP_404_NOT_FOUND, "Produit introuvable", code=ErrorCode.NOT_FOUND,
+            en="Product not found",
+        )
 
     product.lab_verified = payload.verified
     product.lab_verified_at = dt.datetime.now(dt.timezone.utc) if payload.verified else None
