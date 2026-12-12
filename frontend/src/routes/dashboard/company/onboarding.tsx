@@ -116,7 +116,7 @@ function CompanyOnboarding() {
           </div>
         </fieldset>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid items-end gap-4 sm:grid-cols-3">
           <div className="space-y-2">
             <Label htmlFor="min-qty">{t.minQty}</Label>
             <Input

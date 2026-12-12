@@ -529,7 +529,7 @@ const dash = {
       home: "Tableau de bord",
       matches: "Correspondances",
       offers: "Mes offres",
-      production: "Production & produits",
+      production: "Production",
       orders: "Commandes reçues",
       impact: "Impact",
     },
@@ -753,7 +753,7 @@ const company = {
     impact: "Voir l'impact",
   },
   production: {
-    title: "Production & produits",
+    title: "Production",
     tabBatches: "Lots",
     tabProducts: "Produits",
     cnTarget: "C/N cible",
@@ -801,7 +801,6 @@ const company = {
     toInProgress: "Démarrer la transformation",
     toCompleted: "Marquer comme terminé",
     statusChanged: "Statut du lot mis à jour.",
-    forwardOnly: "Le statut d'un lot avance dans un seul sens.",
     publishProduct: "Publier un produit",
   },
   products: {

@@ -453,7 +453,7 @@ export const en: Copy = {
         home: "Dashboard",
         matches: "Matches",
         offers: "My offers",
-        production: "Production & products",
+        production: "Production ",
         orders: "Orders received",
         impact: "Impact",
       },
@@ -662,7 +662,7 @@ export const en: Copy = {
       impact: "See the impact",
     },
     production: {
-      title: "Production & products",
+      title: "Production",
       tabBatches: "Batches",
       tabProducts: "Products",
       cnTarget: "C/N target",
@@ -710,7 +710,6 @@ export const en: Copy = {
       toInProgress: "Start processing",
       toCompleted: "Mark as completed",
       statusChanged: "Batch status updated.",
-      forwardOnly: "A batch status only moves forward.",
       publishProduct: "Publish a product",
     },
     products: {
